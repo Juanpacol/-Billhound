@@ -1,0 +1,39 @@
+name: conventions
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check branch, PR title and commit subjects
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          status=0
+          ticket=
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            ticket=$(scripts/check-branch-name.sh "$BRANCH") || status=1
+            scripts/check-commit-msg.sh "$TITLE" "$ticket" || status=1
+          fi
+          range="$BASE..$HEAD"
+          # A push that creates the branch has no base: check only its tip.
+          case "$BASE" in *[!0]*) ;; *) range="-1 $HEAD" ;; esac
+          subjects=$(git log --no-merges --format=%s $range)
+          while IFS= read -r subject; do
+            [ -z "$subject" ] || scripts/check-commit-msg.sh "$subject" "$ticket" || status=1
+          done <<< "$subjects"
+          exit $status

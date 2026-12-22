@@ -1,0 +1,11 @@
+#!/bin/sh
+# Merge commits are exempt.
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+root=$(git rev-parse --show-toplevel)
+ticket=
+# During a rebase HEAD is detached: only the subject format is checked.
+if branch=$(git symbolic-ref --short -q HEAD); then
+  ticket=$("$root/scripts/check-branch-name.sh" "$branch") || exit 1
+fi
+subject=$(grep -v '^#' "$1" | sed -n '/[^[:space:]]/{p;q;}')
+exec "$root/scripts/check-commit-msg.sh" "$subject" "$ticket"
