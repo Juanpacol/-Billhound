@@ -16,10 +16,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check branch, PR title and commit subjects
+      - name: Check branch, PR title, PR description and commit subjects
         env:
           BRANCH: ${{ github.head_ref }}
           TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -28,6 +29,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             ticket=$(scripts/check-branch-name.sh "$BRANCH") || status=1
             scripts/check-commit-msg.sh "$TITLE" "$ticket" || status=1
+            scripts/check-pr-body.sh "$BODY" "$ticket" || status=1
           fi
           range="$BASE..$HEAD"
           # A push that creates the branch has no base: check only its tip.
