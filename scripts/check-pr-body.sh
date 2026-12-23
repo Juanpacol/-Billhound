@@ -16,8 +16,9 @@ for name in "What" "How to test" "Ticket"; do
   fi
 done
 
+# Azure Boards rewrites AB#12 as the link [AB#12](url).
 number=${2:-'[1-9][0-9]*'}
-if ! section "Ticket" | grep -Eq "Closed AB#$number([^0-9]|$)"; then
+if ! section "Ticket" | grep -Eq "Closed \[?AB#$number([^0-9]|$)"; then
   echo "PR description: \"## Ticket\" must contain Closed AB#${2:-<number>}." >&2
   status=1
 fi
