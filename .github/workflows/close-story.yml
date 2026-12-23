@@ -1,0 +1,23 @@
+name: close-story
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Close the Azure Boards user story
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          AZURE_BOARDS_TOKEN: ${{ secrets.AZURE_BOARDS_TOKEN }}
+        run: |
+          ticket=$(scripts/check-branch-name.sh "$BRANCH")
+          scripts/close-story.sh "$ticket"

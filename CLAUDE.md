@@ -14,7 +14,7 @@ The ticket is the Azure Boards user story number. A branch looks like AB-12-add-
 
 Commit messages and pull request titles must be clear and direct. Name the exact feature or fix, not something vague like "Update files" or "Changes".
 
-Every pull request description follows .github/pull_request_template.md, with all three sections filled in. CI rejects it otherwise. The Ticket section says "Closed AB#12", so merging the pull request closes the story.
+Every pull request description follows .github/pull_request_template.md, with all three sections filled in. CI rejects it otherwise. Merging the pull request closes the user story through GitHub Actions.
 
 Never commit or push to main. All changes go through a pull request, merged with rebase and merge only. Update a branch by rebasing on main. GitHub deletes the branch after the merge. Never skip the hooks and never invent a ticket number.
 

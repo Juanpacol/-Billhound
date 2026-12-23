@@ -10,4 +10,4 @@
 
 ## Ticket
 
-<!-- Closed AB#<number>. Azure Boards closes the story on merge. -->
+<!-- AB#<number> -->
