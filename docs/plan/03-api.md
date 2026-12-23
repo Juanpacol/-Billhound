@@ -1,0 +1,72 @@
+# Block 3: API
+
+## Delivers
+
+The HTTP API that the web app calls: create an upload, list invoices, see one invoice and record a decision.
+
+## Owns
+
+In the entry points: all of api/, including its main.rs and the openapi binary. In the application: src/create_invoice.rs, src/list_invoices.rs, src/get_invoice.rs and src/decide_invoice.rs.
+
+It does not own contracts. The HTTP types and openapi.json stay with block 1.
+
+## Depends on
+
+Block 1 only. Use `FakeRepository` and `FakeStorage` until the last step, which needs blocks 4 and 5.
+
+## Gives others
+
+The four endpoints frozen in block 1, for block 6. The billhound-api binary, which block 7 deploys. The use cases `CreateInvoice`, `ListInvoices`, `GetInvoice` and `DecideInvoice`.
+
+## Steps
+
+### `AB#<number>: Run the API locally with fakes`
+
+When `BILLHOUND_FAKES` is 1, main.rs serves the axum app on port 3000 with the fakes. Otherwise it runs on Lambda through lambda_http. Both use the same router.
+
+Turn each `AppError` into a status and an `ErrorBody` in one place: 404 for `NotFound`, 409 for `WrongStatus` and `Conflict`, and 503 for `Unavailable`. An unexpected error is also 503. Log the detail but do not send it.
+
+### `AB#<number>: List invoices and show invoice details`
+
+Add `ListInvoices` and `GetInvoice` with their two routes. Convert domain types to HTTP types inside the api crate, so the domain never knows about HTTP.
+
+Include the PDF link only when the file has arrived, which means any status except `Pending`.
+
+### `AB#<number>: Create an invoice upload`
+
+Save the invoice as `Pending` first, then return the signed URL. The ID comes from the server and is the only part of the object key that changes. The file name is only for display.
+
+Reject an empty file name or one over 200 characters with 400 and `invalid_request`.
+
+### `AB#<number>: Identify the analyst from the login`
+
+API Gateway checks the Cognito token before calling the API. Read the username from the access token claims in the request context. If it is missing, return 401.
+
+With fakes, use the fixed name local-analyst. That path must only exist when `BILLHOUND_FAKES` is 1. Never take the analyst name from the request body.
+
+### `AB#<number>: Record the analyst decision`
+
+Add `DecideInvoice`. It builds the `Decision` with the outcome, analyst, note and current time, then calls `save_decision`. Limit the note to 1000 characters.
+
+Only an `InReview` invoice accepts a decision. A second decision returns 409 with `wrong_status`, even when it is the same as the first.
+
+### `AB#<number>: Connect the API to real services`
+
+In main.rs, build `DsqlRepository` and `S3Storage` from the settings in block 1. Create them once at startup. The API never needs the Muse Spark key.
+
+## Done when
+
+Tests call the router directly and cover each route, each error code, a missing login and two decisions on the same invoice.
+
+A test generates the OpenAPI document and compares it with contracts/openapi.json, so the code cannot drift from the contract.
+
+This works on a laptop without AWS.
+
+```
+cd app/backend
+cargo test -p billhound-api
+BILLHOUND_FAKES=1 cargo run -p billhound-api --bin billhound-api
+curl http://localhost:3000/invoices
+```
+
+The upload URL from `FakeStorage` leads nowhere. Test real uploads after the last step.

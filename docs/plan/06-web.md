@@ -1,0 +1,75 @@
+# Block 6: Web app
+
+## Delivers
+
+The web app in Spanish and English. An analyst can log in, upload an invoice, see the flags and approve or reject.
+
+## Owns
+
+All of app/web/, including its own package.json and lock file. No other block edits this folder.
+
+## Depends on
+
+Only contracts/openapi.json from block 1. You do not need Rust or AWS until the last step, because the app has its own fake API client.
+
+The last step needs the deployed API from block 3 and the login from block 7.
+
+## Gives others
+
+A static build in app/web/dist, made with `npm run build`. Block 7 publishes it with Amplify.
+
+It reads four settings when it is built: `VITE_API_URL`, `VITE_COGNITO_AUTHORITY`, `VITE_COGNITO_CLIENT_ID` and `VITE_COGNITO_DOMAIN`. Without `VITE_API_URL`, it uses the fake client.
+
+## Steps
+
+### `AB#<number>: Add web app with typed fake API`
+
+Create the app with Vite, React 19 and TypeScript 5. Stay on TypeScript 5, because openapi-typescript 7 needs it. Generate the types from openapi.json and commit them.
+
+Write one client interface with two versions, one that calls the API and one that keeps sample data in memory. The samples cover every status and every flag. In the fake, an uploaded invoice moves to `InReview` after a few seconds.
+
+### `AB#<number>: Add Spanish and English texts`
+
+Keep the texts in two typed files, one for each language, so a missing text fails the build. No translation library is needed.
+
+Start with the browser language, add a switch and remember the choice. Format dates and amounts with the built-in Intl tools. Amounts arrive in hundredths.
+
+### `AB#<number>: Show the invoice list`
+
+Show the supplier, number, total, status and flags, with a status filter. Show the file name while there is no supplier yet. Refresh every few seconds while an invoice is `Pending`.
+
+Include the empty, loading and error states. Translate error codes from the API and never show raw errors.
+
+### `AB#<number>: Upload an invoice PDF`
+
+Ask the API for an upload URL, then send the file straight to it with PUT. Accept only PDF files up to 10 MB. Do not send the login token to S3.
+
+If the upload fails, tell the user and let them start again. That creates a new invoice.
+
+### `AB#<number>: Review an invoice and decide`
+
+Show the invoice data, a link to the PDF, and each flag in plain words with the reason: the matching invoice, the previous account or the median. A flag is a warning, so never call it fraud.
+
+Approve and Reject both ask for confirmation, with an optional note. After the decision, show who decided and when. If the API returns `wrong_status`, reload the invoice and explain that it was already decided.
+
+For a `Failed` invoice, show the reason and suggest uploading it again. Show invoice text as plain text only, never as HTML.
+
+### `AB#<number>: Log in with Cognito`
+
+Use the Cognito login page with the authorization code flow and PKCE, through the react-oidc-context library. Send the access token to the API, not the ID token, because the API reads the username from it.
+
+Ask the user to log in again when the API returns `unauthorized`. The fake client skips the login.
+
+## Done when
+
+Tests cover the list, the upload, both decisions, a decision that was already made, and the language switch. The app works with a keyboard and on a phone screen.
+
+With the fake client, a person can do the full flow in both languages without AWS. With the settings filled in, the same flow works on the deployed API.
+
+```
+cd app/web
+npm ci
+npm test
+npm run build
+npm run dev
+```
