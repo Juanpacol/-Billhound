@@ -370,10 +370,7 @@ fn analysis() -> AnalysisInfo {
             input_tokens: 10,
             output_tokens: 20,
         },
-        limits: FraudLimits {
-            times_median: 3,
-            min_approved_invoices: 5,
-        },
+        limits: FraudLimits::default(),
     }
 }
 

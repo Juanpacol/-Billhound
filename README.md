@@ -10,9 +10,11 @@ The project is in progress. This section says what works today.
 
 The API runs on a laptop with sample invoices. It can list invoices, show one, create an upload and record the decision of an analyst. Every decision keeps who made it and when.
 
+The three fraud rules are written and tested, but nothing runs them yet. The flags you see today are part of the sample data.
+
 In AWS there is private storage for the PDFs, a queue and an empty database. They deploy on each merge to main. Nothing uses them yet.
 
-Still missing: the fraud rules, reading invoices with a model, correcting a misread field, the worker, the login, the web app and the connection between the API and AWS. The flags you see today are part of the sample data.
+Still missing: reading invoices with a model, correcting a misread field, the worker, the login, the web app and the connection between the API and AWS.
 
 Run the API
 

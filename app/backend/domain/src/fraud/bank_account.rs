@@ -20,7 +20,10 @@ mod tests {
     use chrono::DateTime;
 
     use super::*;
-    use crate::{BankAccount, InvoiceId, SupplierHistory, fraud::check_fraud, fraud::test_data};
+    use crate::{
+        BankAccount, FraudLimits, InvoiceId, SupplierHistory,
+        fraud::{check_fraud, test_data},
+    };
 
     /// Each invoice has its own number and date, so none is a duplicate.
     fn data(day: u32, account: Option<&str>) -> InvoiceData {
@@ -49,7 +52,7 @@ mod tests {
             version: 1,
             invoices: past,
         };
-        check_fraud(&data(31, account), &history)
+        check_fraud(&data(31, account), &history, FraudLimits::default())
     }
 
     fn change_from(account: &str) -> Vec<Flag> {

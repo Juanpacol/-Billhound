@@ -124,6 +124,16 @@ pub struct FraudLimits {
     pub min_approved_invoices: u32,
 }
 
+/// Starting values. They can change after testing.
+impl Default for FraudLimits {
+    fn default() -> Self {
+        Self {
+            times_median: 3,
+            min_approved_invoices: 5,
+        }
+    }
+}
+
 /// Explains later how the flags of an invoice were made.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnalysisInfo {
