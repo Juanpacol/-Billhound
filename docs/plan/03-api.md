@@ -44,7 +44,7 @@ API Gateway checks the Cognito token before calling the API. Read the username f
 
 With fakes, use the fixed name local-analyst. That path must only exist when BILLHOUND_FAKES is 1. Never take the analyst name from the request body.
 
-Step 5: Record the analyst decision
+AB#275: Record the analyst decision
 
 Add DecideInvoice. It builds the Decision with the outcome, analyst, note and current time, then calls save_decision. Limit the note to 1000 characters.
 

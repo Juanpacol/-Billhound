@@ -1,5 +1,5 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{
         Path, Query, State,
         rejection::{JsonRejection, PathRejection, QueryRejection},
@@ -7,7 +7,8 @@ use axum::{
     http::StatusCode,
 };
 use billhound_application::{
-    create_invoice::CreateInvoice, get_invoice::GetInvoice, list_invoices::ListInvoices,
+    create_invoice::CreateInvoice, decide_invoice::DecideInvoice, get_invoice::GetInvoice,
+    list_invoices::ListInvoices,
 };
 use billhound_contracts::{
     CorrectionRequest, CreateInvoiceRequest, CreateInvoiceResponse, DecisionRequest, ErrorBody,
@@ -17,10 +18,11 @@ use billhound_domain::InvoiceId;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::{AppState, convert, error::ApiError};
+use crate::{Analyst, AppState, convert, error::ApiError};
 
 /// In characters. The contract says the same.
 const MAX_FILE_NAME: usize = 200;
+const MAX_NOTE: usize = 1000;
 
 #[derive(Deserialize)]
 pub struct ListQuery {
@@ -105,11 +107,15 @@ pub async fn get_invoice(
     id: Result<Path<Uuid>, PathRejection>,
 ) -> Result<Json<InvoiceDetail>, ApiError> {
     let Path(id) = id?;
+    detail(state, InvoiceId(id)).await
+}
+
+async fn detail(state: AppState, id: InvoiceId) -> Result<Json<InvoiceDetail>, ApiError> {
     let use_case = GetInvoice {
         repository: state.repository,
         storage: state.storage,
     };
-    let (invoice, pdf_url) = use_case.run(InvoiceId(id)).await?;
+    let (invoice, pdf_url) = use_case.run(id).await?;
     Ok(Json(convert::detail(invoice, pdf_url)))
 }
 
@@ -147,6 +153,23 @@ pub async fn correct_invoice() -> StatusCode {
         (status = 503, body = ErrorBody),
     )
 )]
-pub async fn decide_invoice() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+pub async fn decide_invoice(
+    State(state): State<AppState>,
+    Extension(Analyst(analyst)): Extension<Analyst>,
+    id: Result<Path<Uuid>, PathRejection>,
+    body: Result<Json<DecisionRequest>, JsonRejection>,
+) -> Result<Json<InvoiceDetail>, ApiError> {
+    let id = InvoiceId(id?.0);
+    let Json(DecisionRequest { outcome, note }) = body?;
+    let note = note.filter(|note| !note.trim().is_empty());
+    if note.as_ref().is_some_and(|n| n.chars().count() > MAX_NOTE) {
+        return Err(ApiError::InvalidRequest);
+    }
+    let use_case = DecideInvoice {
+        repository: state.repository.clone(),
+    };
+    use_case
+        .run(id, convert::domain_outcome(outcome), note, analyst)
+        .await?;
+    detail(state, id).await
 }

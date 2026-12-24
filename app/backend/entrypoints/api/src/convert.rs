@@ -48,6 +48,13 @@ pub fn domain_status(status: InvoiceStatusDto) -> InvoiceStatus {
     }
 }
 
+pub fn domain_outcome(outcome: OutcomeDto) -> Outcome {
+    match outcome {
+        OutcomeDto::Approved => Outcome::Approved,
+        OutcomeDto::Rejected => Outcome::Rejected,
+    }
+}
+
 fn status(status: InvoiceStatus) -> InvoiceStatusDto {
     match status {
         InvoiceStatus::Pending => InvoiceStatusDto::Pending,
