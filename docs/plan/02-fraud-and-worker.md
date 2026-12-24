@@ -48,7 +48,7 @@ On Conflict, load the history again and repeat the fraud check, up to three time
 
 If the PDF is unreadable or the data is invalid, call mark_failed and stop with success. If something is unavailable, return the error so that SQS tries again later.
 
-Step 6: Process S3 events in the worker
+AB#282: Process S3 events in the worker
 
 Read the S3 event inside each SQS message and get the invoice ID from the object key. SQS delivers one message at a time, but one event can hold several records.
 

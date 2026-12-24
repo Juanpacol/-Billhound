@@ -10,11 +10,11 @@ The project is in progress. This section says what works today.
 
 The API runs on a laptop with sample invoices. It can list invoices, show one, create an upload and record the decision of an analyst. Every decision keeps who made it and when.
 
-The code that processes an uploaded invoice is written and tested. It checks the data, runs the three fraud rules and saves the result. Nothing calls it yet, so the flags you see today are part of the sample data.
+The code that processes an uploaded invoice is written and tested. It checks the data, runs the three fraud rules and saves the result. The worker calls it when a file arrives, but it cannot run yet without the real services, so the flags you see today are part of the sample data.
 
 In AWS there is private storage for the PDFs, a queue and an empty database. They deploy on each merge to main. Nothing uses them yet.
 
-Still missing: reading invoices with a model, correcting a misread field, the worker, the login, the web app and the connection between the API and AWS.
+Still missing: reading invoices with a model, correcting a misread field, the login, the web app and the connection between the code and AWS.
 
 Run the API
 

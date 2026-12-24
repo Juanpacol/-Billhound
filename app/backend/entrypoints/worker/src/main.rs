@@ -1,3 +1,6 @@
-//! Queue worker that processes invoices. Block 2 fills this in.
+use std::error::Error;
 
-fn main() {}
+fn main() -> Result<(), Box<dyn Error>> {
+    tracing_subscriber::fmt().json().init();
+    Err("the real services are not connected yet".into())
+}

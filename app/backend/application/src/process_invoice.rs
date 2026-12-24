@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 use billhound_domain::{
     AnalysisInfo, FailureReason, FraudLimits, InvoiceData, InvoiceId, InvoiceStatus,
@@ -28,12 +28,33 @@ impl ProcessInvoice {
             return Ok(());
         }
 
-        let pdf = self.storage.read_pdf(id).await?;
-        let (extracted, read) = match self.reader.read(&pdf).await {
+        let start = Instant::now();
+        let pdf = self.storage.read_pdf(id).await;
+        log_step(id, "download", start, &result_text(&pdf));
+        let pdf = pdf?;
+
+        let start = Instant::now();
+        let answer = self.reader.read(&pdf).await;
+        let used = answer.as_ref().ok().map(|(_, info)| info);
+        tracing::info!(
+            invoice_id = %id,
+            step = "read",
+            result = result_text(&answer),
+            duration_ms = milliseconds(start),
+            model = used.map(|info| info.model.as_str()),
+            input_tokens = used.map(|info| info.input_tokens),
+            output_tokens = used.map(|info| info.output_tokens),
+        );
+        let (extracted, read) = match answer {
             Err(AppError::Unreadable) => return self.fail(id, FailureReason::Unreadable).await,
             answer => answer?,
         };
-        let Some(data) = InvoiceData::from_extracted(&extracted) else {
+
+        let start = Instant::now();
+        let data = InvoiceData::from_extracted(&extracted);
+        let result = if data.is_some() { "ok" } else { "invalid data" };
+        log_step(id, "validate", start, result);
+        let Some(data) = data else {
             return self.fail(id, FailureReason::InvalidData).await;
         };
 
@@ -53,15 +74,24 @@ impl ProcessInvoice {
     ) -> Result<(), AppError> {
         let mut repeats = 0;
         loop {
+            let start = Instant::now();
             let history = self
                 .repository
                 .supplier_history(&data.supplier_tax_id)
-                .await?;
-            let flags = check_fraud(data, &history, analysis.limits);
+                .await;
+            let checked = history.map(|history| {
+                let flags = check_fraud(data, &history, analysis.limits);
+                (flags, history.version)
+            });
+            log_step(id, "check", start, &result_text(&checked));
+            let (flags, version) = checked?;
+
+            let start = Instant::now();
             let saved = self
                 .repository
-                .save_analysis(id, data, &flags, analysis, history.version)
+                .save_analysis(id, data, &flags, analysis, version)
                 .await;
+            log_step(id, "save", start, &result_text(&saved));
             match saved {
                 Err(AppError::Conflict) if repeats < MAX_REPEATS => repeats += 1,
                 saved => return ignore_finished(saved),
@@ -70,7 +100,10 @@ impl ProcessInvoice {
     }
 
     async fn fail(&self, id: InvoiceId, reason: FailureReason) -> Result<(), AppError> {
-        ignore_finished(self.repository.mark_failed(id, reason).await)
+        let start = Instant::now();
+        let saved = self.repository.mark_failed(id, reason).await;
+        log_step(id, "save", start, &result_text(&saved));
+        ignore_finished(saved)
     }
 }
 
@@ -79,5 +112,21 @@ fn ignore_finished(result: Result<(), AppError>) -> Result<(), AppError> {
     match result {
         Err(AppError::WrongStatus) => Ok(()),
         result => result,
+    }
+}
+
+/// One log line for each step. Never add the invoice data to it.
+fn log_step(id: InvoiceId, step: &str, start: Instant, result: &str) {
+    tracing::info!(invoice_id = %id, step, result, duration_ms = milliseconds(start));
+}
+
+fn milliseconds(start: Instant) -> u64 {
+    start.elapsed().as_millis().try_into().unwrap_or(u64::MAX)
+}
+
+fn result_text<T>(result: &Result<T, AppError>) -> String {
+    match result {
+        Ok(_) => "ok".into(),
+        Err(error) => error.to_string(),
     }
 }

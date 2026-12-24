@@ -3,3 +3,18 @@ name = "billhound-worker"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+billhound-application.workspace = true
+billhound-domain.workspace = true
+aws_lambda_events = { version = "1.2.2", default-features = false, features = ["sqs"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["json"] }
+uuid = "1.30.0"
+
+[dev-dependencies]
+billhound-fakes.workspace = true
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+tokio = { version = "1.55.0", features = ["macros", "rt"] }
