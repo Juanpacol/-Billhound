@@ -30,7 +30,11 @@ Nothing. Rust must be installed first with rustup.
 
 `Decision` has the outcome (`Approved` or `Rejected`), analyst, optional note and time. `FailureReason` is `Unreadable` or `InvalidData`.
 
-`Invoice` joins these: id, file name, created time, status, and the optional data, flags, failure and decision.
+`Correction` has the data before and after the change, the analyst and the time. An invoice keeps all its corrections in order, so the first one always shows what the model read.
+
+`ReadInfo` has the model name, the prompt version and the input and output tokens. `FraudLimits` has the two limits of the unusual amount rule. `AnalysisInfo` joins both, so any flag can be explained later.
+
+`Invoice` joins these: id, file name, created time, status, and the optional data, flags, analysis details, failure and decision, plus the list of corrections.
 
 `SupplierHistory` has a `version` and a list of `PastInvoice`: id, data, status and decision time. A new supplier has version 0 and an empty list.
 
@@ -38,15 +42,17 @@ Nothing. Rust must be installed first with rustup.
 
 They live in application/src/ports.rs, use async-trait and are passed as `Arc<dyn Trait>`. All of them return `AppError`: `NotFound`, `WrongStatus`, `Conflict`, `Unreadable` or `Unavailable`.
 
-`InvoiceRepository` has `create`, `get`, `list`, `supplier_history`, `save_analysis`, `mark_failed` and `save_decision`.
+`InvoiceRepository` has `create`, `get`, `list`, `supplier_history`, `save_analysis`, `save_correction`, `mark_failed` and `save_decision`.
 
-`save_analysis` takes the invoice ID, data, flags and history version. It returns `Conflict` if the supplier version changed since it was read, and `WrongStatus` if the invoice is not `Pending`.
+`save_analysis` takes the invoice ID, data, flags, `AnalysisInfo` and history version. It returns `Conflict` if the supplier version changed since it was read, and `WrongStatus` if the invoice is not `Pending`.
 
 The version matters when two copies of an invoice arrive together. Without it, neither would see the other and no flag would be raised.
 
+`save_correction` takes the invoice ID, the `Correction`, the new flags, the `FraudLimits` used and the history version. It returns `Conflict` like `save_analysis`, and `WrongStatus` if the invoice is not `InReview`.
+
 `mark_failed` needs a `Pending` invoice and `save_decision` needs an `InReview` one. Otherwise both return `WrongStatus`.
 
-`InvoiceStorage` has `upload_url`, `download_url` and `read_pdf`. `InvoiceReader` has `read`, which takes PDF bytes and returns an `ExtractedInvoice`.
+`InvoiceStorage` has `upload_url`, `download_url` and `read_pdf`. `InvoiceReader` has `read`, which takes PDF bytes and returns an `ExtractedInvoice` and its `ReadInfo`.
 
 ## Frozen HTTP API
 
@@ -56,7 +62,9 @@ The version matters when two copies of an invoice arrive together. Without it, n
 
 `POST /invoices/{id}/decision` takes the outcome and an optional note, and returns the updated detail.
 
-The types are `CreateInvoiceRequest`, `CreateInvoiceResponse`, `InvoiceList`, `InvoiceSummary`, `InvoiceDetail`, `FlagDto`, `DecisionRequest` and `ErrorBody`.
+`POST /invoices/{id}/corrections` takes all the invoice fields with their final values, and returns the updated detail with the new flags.
+
+The types are `CreateInvoiceRequest`, `CreateInvoiceResponse`, `InvoiceList`, `InvoiceSummary`, `InvoiceDetail`, `FlagDto`, `CorrectionRequest`, `CorrectionDto`, `DecisionRequest` and `ErrorBody`.
 
 `ErrorBody` holds only a code, which the web app translates: `invalid_request`, `unauthorized`, `not_found`, `wrong_status` or `unavailable`.
 
@@ -80,7 +88,7 @@ Add the types, traits and error above. Test how the text types clean their input
 
 ### `AB#<number>: Define API contracts and OpenAPI file`
 
-Add the HTTP types and the four routes as stubs that return 501, described with utoipa. Add an openapi binary to the api crate and commit its output as contracts/openapi.json.
+Add the HTTP types and the five routes as stubs that return 501, described with utoipa. Add an openapi binary to the api crate and commit its output as contracts/openapi.json.
 
 ### `AB#<number>: Add in-memory fakes`
 

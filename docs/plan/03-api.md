@@ -2,21 +2,21 @@
 
 ## Delivers
 
-The HTTP API that the web app calls: create an upload, list invoices, see one invoice and record a decision.
+The HTTP API that the web app calls: create an upload, list invoices, see one invoice, correct a misread field and record a decision.
 
 ## Owns
 
-In the entry points: all of api/, including its main.rs and the openapi binary. In the application: src/create_invoice.rs, src/list_invoices.rs, src/get_invoice.rs and src/decide_invoice.rs.
+In the entry points: all of api/, including its main.rs and the openapi binary. In the application: src/create_invoice.rs, src/list_invoices.rs, src/get_invoice.rs, src/decide_invoice.rs and src/correct_invoice.rs.
 
 It does not own contracts. The HTTP types and openapi.json stay with block 1.
 
 ## Depends on
 
-Block 1 only. Use `FakeRepository` and `FakeStorage` until the last step, which needs blocks 4 and 5.
+Block 1. Use `FakeRepository` and `FakeStorage` until the last step, which needs blocks 4 and 5. The correction step also needs the validation and fraud rules from block 2.
 
 ## Gives others
 
-The four endpoints frozen in block 1, for block 6. The billhound-api binary, which block 7 deploys. The use cases `CreateInvoice`, `ListInvoices`, `GetInvoice` and `DecideInvoice`.
+The five endpoints frozen in block 1, for block 6. The billhound-api binary, which block 7 deploys. The use cases `CreateInvoice`, `ListInvoices`, `GetInvoice`, `DecideInvoice` and `CorrectInvoice`.
 
 ## Steps
 
@@ -50,13 +50,19 @@ Add `DecideInvoice`. It builds the `Decision` with the outcome, analyst, note an
 
 Only an `InReview` invoice accepts a decision. A second decision returns 409 with `wrong_status`, even when it is the same as the first.
 
+### `AB#<number>: Correct a misread invoice field`
+
+Add `CorrectInvoice`. Check the new values with the same validation the worker uses, and return 400 with `invalid_request` if they are wrong. Then load the supplier history without this invoice, check for fraud again and save.
+
+On `Conflict`, load the history and check again, up to three times. The analyst comes from the login, as in a decision. Only an `InReview` invoice accepts a correction. The model is not called again.
+
 ### `AB#<number>: Connect the API to real services`
 
 In main.rs, build `DsqlRepository` and `S3Storage` from the settings in block 1. Create them once at startup. The API never needs the Muse Spark key.
 
 ## Done when
 
-Tests call the router directly and cover each route, each error code, a missing login and two decisions on the same invoice.
+Tests call the router directly and cover each route, each error code, a missing login, two decisions on the same invoice and a correction after a decision. Another test corrects a bank account and checks that its flag changes.
 
 A test generates the OpenAPI document and compares it with contracts/openapi.json, so the code cannot drift from the contract.
 

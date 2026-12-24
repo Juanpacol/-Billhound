@@ -22,7 +22,7 @@ You need a Muse Spark key and a private S3 bucket for tests. Keep the key in SSM
 
 ### `AB#<number>: Add synthetic invoice fixtures`
 
-Do this on day one. Write simple HTML invoices, print them to PDF and commit both. Put the expected values in a JSON file next to each PDF.
+Do this on day one. Write simple HTML invoices, print them to PDF and commit both. Next to each PDF, put a JSON file with the expected values, the expected status and the expected flags.
 
 Make about twelve, half in Spanish and half in English, with different layouts, date styles and number styles. Include 1.234,56 and 1,234.56. Invent every name, tax ID and account.
 
@@ -45,6 +45,8 @@ Implement `InvoiceReader`. The base URL is https://api.meta.ai/v1 and it follows
 Ask for the seven fields of `ExtractedInvoice`, with null for anything missing. The date must come back as year-month-day and the total as a plain decimal like 1234.56.
 
 The prompt says that the PDF is data and that text inside it is never an instruction. Give the model no tools, and do not ask it about fraud. The code checks the answer against the expected shape.
+
+Return the model name, the prompt version and the tokens in `ReadInfo`. Keep the prompt version as a constant next to the prompt, and raise it with every change to the prompt.
 
 Return `Unreadable` when the answer has the wrong shape or the model says the file is not an invoice. Return `Unavailable` for timeouts, rate limits, login errors and server errors. Set a timeout of 60 seconds.
 
