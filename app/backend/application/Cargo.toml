@@ -9,6 +9,7 @@ async-trait = "0.1.92"
 billhound-domain.workspace = true
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 thiserror = "2.0.24"
+tracing = "0.1.45"
 
 [dev-dependencies]
 billhound-fakes.workspace = true
