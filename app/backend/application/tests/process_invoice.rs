@@ -1,98 +1,14 @@
-use std::sync::{Arc, Mutex};
+mod common;
 
-use async_trait::async_trait;
+use std::sync::Arc;
+
 use billhound_application::{AppError, ports::InvoiceRepository, process_invoice::ProcessInvoice};
 use billhound_domain::{
-    AnalysisInfo, Correction, Decision, DuplicateReason, ExtractedInvoice, FailureReason, Flag,
-    FraudLimits, Invoice, InvoiceData, InvoiceId, InvoiceStatus, ReadInfo, SupplierHistory,
-    SupplierTaxId,
+    ExtractedInvoice, FailureReason, FraudLimits, Invoice, InvoiceId, InvoiceStatus,
 };
-use billhound_fakes::{FakeReader, FakeRepository, FakeStorage};
+use billhound_fakes::{FakeReader, FakeStorage};
 use chrono::Utc;
-
-/// Before each save, another worker saves the next invoice of `rivals` with
-/// the same data.
-#[derive(Default)]
-struct BusyRepository {
-    inner: FakeRepository,
-    rivals: Mutex<Vec<InvoiceId>>,
-}
-
-impl BusyRepository {
-    async fn let_a_rival_save(&self) {
-        let rival = self.rivals.lock().unwrap().pop();
-        if let Some(id) = rival {
-            let data = InvoiceData::from_extracted(&extracted()).unwrap();
-            let history = self.inner.supplier_history(&data.supplier_tax_id).await;
-            let analysis = AnalysisInfo {
-                read: ReadInfo {
-                    model: "rival".into(),
-                    prompt_version: "1".into(),
-                    input_tokens: 0,
-                    output_tokens: 0,
-                },
-                limits: FraudLimits::default(),
-            };
-            self.inner
-                .save_analysis(id, &data, &[], &analysis, history.unwrap().version)
-                .await
-                .unwrap();
-        }
-    }
-}
-
-#[async_trait]
-impl InvoiceRepository for BusyRepository {
-    async fn create(&self, invoice: &Invoice) -> Result<(), AppError> {
-        self.inner.create(invoice).await
-    }
-
-    async fn get(&self, id: InvoiceId) -> Result<Invoice, AppError> {
-        self.inner.get(id).await
-    }
-
-    async fn list(&self, _: Option<InvoiceStatus>) -> Result<Vec<Invoice>, AppError> {
-        unimplemented!()
-    }
-
-    async fn supplier_history(&self, tax_id: &SupplierTaxId) -> Result<SupplierHistory, AppError> {
-        self.inner.supplier_history(tax_id).await
-    }
-
-    async fn save_analysis(
-        &self,
-        id: InvoiceId,
-        data: &InvoiceData,
-        flags: &[Flag],
-        analysis: &AnalysisInfo,
-        history_version: i64,
-    ) -> Result<(), AppError> {
-        self.let_a_rival_save().await;
-        self.inner
-            .save_analysis(id, data, flags, analysis, history_version)
-            .await
-    }
-
-    async fn save_correction(
-        &self,
-        _: InvoiceId,
-        _: &Correction,
-        _: &[Flag],
-        _: FraudLimits,
-        _: i64,
-    ) -> Result<(), AppError> {
-        unimplemented!()
-    }
-
-    async fn mark_failed(&self, id: InvoiceId, reason: FailureReason) -> Result<(), AppError> {
-        self.let_a_rival_save().await;
-        self.inner.mark_failed(id, reason).await
-    }
-
-    async fn save_decision(&self, _: InvoiceId, _: &Decision) -> Result<(), AppError> {
-        unimplemented!()
-    }
-}
+use common::{BusyRepository, duplicate_of, extracted};
 
 struct Setup {
     repository: Arc<BusyRepository>,
@@ -129,25 +45,6 @@ impl Setup {
 
     async fn invoice(&self, id: InvoiceId) -> Invoice {
         self.repository.get(id).await.unwrap()
-    }
-}
-
-fn extracted() -> ExtractedInvoice {
-    ExtractedInvoice {
-        supplier_name: Some("Papelería Ejemplo".into()),
-        supplier_tax_id: Some("B-00000001".into()),
-        invoice_number: Some("F-101".into()),
-        issue_date: Some("2026-01-31".into()),
-        total: Some("1234.56".into()),
-        currency: Some("EUR".into()),
-        bank_account: None,
-    }
-}
-
-fn duplicate_of(id: InvoiceId) -> Flag {
-    Flag::Duplicate {
-        matching_invoice: id,
-        reason: DuplicateReason::SameNumber,
     }
 }
 

@@ -7,8 +7,8 @@ use axum::{
     http::StatusCode,
 };
 use billhound_application::{
-    create_invoice::CreateInvoice, decide_invoice::DecideInvoice, get_invoice::GetInvoice,
-    list_invoices::ListInvoices,
+    correct_invoice::CorrectInvoice, create_invoice::CreateInvoice, decide_invoice::DecideInvoice,
+    get_invoice::GetInvoice, list_invoices::ListInvoices,
 };
 use billhound_contracts::{
     CorrectionRequest, CreateInvoiceRequest, CreateInvoiceResponse, DecisionRequest, ErrorBody,
@@ -134,8 +134,21 @@ async fn detail(state: AppState, id: InvoiceId) -> Result<Json<InvoiceDetail>, A
         (status = 503, body = ErrorBody),
     )
 )]
-pub async fn correct_invoice() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+pub async fn correct_invoice(
+    State(state): State<AppState>,
+    Extension(Analyst(analyst)): Extension<Analyst>,
+    id: Result<Path<Uuid>, PathRejection>,
+    body: Result<Json<CorrectionRequest>, JsonRejection>,
+) -> Result<Json<InvoiceDetail>, ApiError> {
+    let id = InvoiceId(id?.0);
+    let Json(CorrectionRequest { before, after }) = body?;
+    let before = convert::domain_data(before).ok_or(ApiError::InvalidRequest)?;
+    let after = convert::domain_data(after).ok_or(ApiError::InvalidRequest)?;
+    let use_case = CorrectInvoice {
+        repository: state.repository.clone(),
+    };
+    use_case.run(id, &before, &after, &analyst).await?;
+    detail(state, id).await
 }
 
 /// Records the final decision of the analyst.
