@@ -27,23 +27,9 @@ mod tests {
 
     use super::*;
     use crate::{
-        Currency, InvoiceId, InvoiceNumber, InvoiceStatus, Money, SupplierHistory, SupplierTaxId,
-        fraud::check_fraud,
+        InvoiceId, InvoiceStatus, SupplierHistory,
+        fraud::{check_fraud, test_data::data},
     };
-
-    fn data(number: &str, minor_units: i64, currency: &str, date: &str) -> InvoiceData {
-        InvoiceData {
-            supplier_name: "Papelería Ejemplo".into(),
-            supplier_tax_id: SupplierTaxId::new("B-00000001").unwrap(),
-            invoice_number: InvoiceNumber::new(number).unwrap(),
-            issue_date: date.parse().unwrap(),
-            total: Money {
-                minor_units,
-                currency: Currency::new(currency).unwrap(),
-            },
-            bank_account: None,
-        }
-    }
 
     /// Checks an invoice against the past ones. Their IDs are 1, 2, 3...
     fn check_after(past: &[InvoiceData], new: &InvoiceData) -> Vec<Flag> {
