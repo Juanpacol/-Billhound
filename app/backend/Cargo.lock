@@ -133,6 +133,14 @@ version = "0.1.0"
 [[package]]
 name = "billhound-fakes"
 version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "billhound-application",
+ "billhound-domain",
+ "chrono",
+ "tokio",
+ "uuid",
+]
 
 [[package]]
 name = "billhound-muse-spark"

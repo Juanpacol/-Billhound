@@ -36,7 +36,7 @@ ReadInfo has the model name, the prompt version and the input and output tokens.
 
 Invoice joins these: id, file name, created time, status, and the optional data, flags, analysis details, failure and decision, plus the list of corrections.
 
-SupplierHistory has a version and a list of PastInvoice: id, data, status and decision time. A new supplier has version 0 and an empty list.
+SupplierHistory has a version and a list of PastInvoice, oldest first: id, data, status and decision time. A new supplier has version 0 and an empty list.
 
 Frozen ports
 
@@ -94,7 +94,7 @@ Add the HTTP types and the five routes as stubs that return 501, described with 
 
 AB#268: Add in-memory fakes
 
-Add FakeRepository, FakeStorage and FakeReader. The repository starts with sample invoices in every status. The reader returns whatever the test sets.
+Add FakeRepository, FakeStorage and FakeReader. The repository starts empty, or with sample invoices in every status when created with with_samples. The reader returns whatever the test sets.
 
 Add check_repository, a function that tests any InvoiceRepository against the rules above. Block 4 runs the same function on DSQL, so the fake and the real one behave alike.
 

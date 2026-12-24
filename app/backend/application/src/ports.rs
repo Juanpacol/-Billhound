@@ -18,7 +18,8 @@ pub trait InvoiceRepository: Send + Sync {
     /// The newest 100 invoices, newest first.
     async fn list(&self, status: Option<InvoiceStatus>) -> Result<Vec<Invoice>, AppError>;
 
-    /// Every invoice of the supplier that has data, whatever its status.
+    /// Every invoice of the supplier that has data, whatever its status,
+    /// oldest first.
     async fn supplier_history(&self, tax_id: &SupplierTaxId) -> Result<SupplierHistory, AppError>;
 
     /// Moves a `Pending` invoice to `InReview`, or returns `WrongStatus`.

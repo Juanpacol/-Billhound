@@ -3,3 +3,13 @@ name = "billhound-fakes"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+async-trait = "0.1.92"
+billhound-application.workspace = true
+billhound-domain.workspace = true
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+uuid = "1.30.0"
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["macros", "rt"] }
