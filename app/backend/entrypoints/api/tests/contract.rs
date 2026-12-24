@@ -9,7 +9,6 @@ const ID: &str = "/invoices/7f0c1f1e-3b1a-4c55-9d2e-0a6f5b8c9d10";
 #[tokio::test]
 async fn unfinished_routes_answer_not_implemented() {
     for (method, path) in [
-        ("POST", "/invoices".to_string()),
         ("POST", format!("{ID}/corrections")),
         ("POST", format!("{ID}/decision")),
     ] {
