@@ -15,6 +15,7 @@ pub async fn check_repository(repository: Repository<'_>) {
     unknown_invoices_are_not_found(repository).await;
     a_new_invoice_is_saved(repository).await;
     an_analysis_is_saved_once(repository).await;
+    the_original_texts_are_kept(repository).await;
     an_old_history_is_a_conflict(repository).await;
     a_correction_replaces_the_data(repository).await;
     a_correction_can_change_the_supplier(repository).await;
@@ -84,6 +85,39 @@ async fn an_analysis_is_saved_once(repository: Repository<'_>) {
     let again = analyse(repository, id, &data, 1).await;
     assert_eq!(again, Err(AppError::WrongStatus), "the same message twice");
     assert_eq!(repository.get(id).await.unwrap(), expected);
+}
+
+async fn the_original_texts_are_kept(repository: Repository<'_>) {
+    // Equality ignores punctuation and case, so compare the texts themselves.
+    fn texts(data: &InvoiceData) -> [&str; 3] {
+        [
+            data.supplier_tax_id.original(),
+            data.invoice_number.original(),
+            data.bank_account.as_ref().unwrap().original(),
+        ]
+    }
+
+    let clean = new_supplier();
+    let supplier = SupplierTaxId::new(&format!("x-{clean}")).unwrap();
+    let mut before = data(&supplier, "f-1/a");
+    before.bank_account = BankAccount::new("es00 12-34");
+    let mut after = before.clone();
+    after.invoice_number = InvoiceNumber::new("F 1.A").unwrap();
+
+    let id = in_review(repository, &before, 0).await;
+    let saved = repository.get(id).await.unwrap().data.unwrap();
+    assert_eq!(texts(&saved), texts(&before));
+
+    assert_eq!(correct(repository, id, &before, &after, 1).await, Ok(()));
+    let invoice = repository.get(id).await.unwrap();
+    assert_eq!(texts(&invoice.data.unwrap()), texts(&after));
+    assert_eq!(texts(&invoice.corrections[0].before), texts(&before));
+    assert_eq!(texts(&invoice.corrections[0].after), texts(&after));
+
+    // The same supplier written in another way has the same history.
+    let same = SupplierTaxId::new(supplier.clean()).unwrap();
+    let history = repository.supplier_history(&same).await.unwrap();
+    assert_eq!(texts(&history.invoices[0].data), texts(&after));
 }
 
 async fn an_old_history_is_a_conflict(repository: Repository<'_>) {

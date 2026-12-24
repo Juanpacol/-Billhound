@@ -35,7 +35,7 @@ async fn the_list_shows_every_invoice_newest_first() {
     let approved = invoices.last().unwrap();
     assert_eq!(approved.id, Uuid::from_u128(APPROVED));
     assert_eq!(approved.supplier_name.as_deref(), Some("Papelería Ejemplo"));
-    assert_eq!(approved.invoice_number.as_deref(), Some("F101"));
+    assert_eq!(approved.invoice_number.as_deref(), Some("F-101"));
     assert_eq!(approved.total.as_ref().unwrap().minor_units, 121_000);
 }
 
@@ -58,7 +58,7 @@ async fn the_list_can_show_one_status() {
 async fn a_reviewed_invoice_shows_its_data_and_decision() {
     let invoice = detail(APPROVED).await;
     let data = invoice.data.unwrap();
-    assert_eq!(data.supplier_tax_id, "B00000001");
+    assert_eq!(data.supplier_tax_id, "B-00000001");
     assert_eq!(data.total.currency, "EUR");
     assert!(data.bank_account.is_some());
     assert_eq!(invoice.decision.unwrap().outcome, OutcomeDto::Approved);

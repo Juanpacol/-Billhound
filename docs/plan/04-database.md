@@ -44,6 +44,8 @@ The third is flags, linked to an invoice. The fourth is decisions, with the invo
 
 The fifth is corrections, linked to an invoice, with the values before and after, the analyst and the time. Rows are only added, never changed or deleted.
 
+Tax IDs, invoice numbers and accounts are saved with their original text. The key of suppliers is the clean tax ID, and each invoice also has it to find its supplier.
+
 Use one schema change per file. Store amounts as bigint. Never edit a migration after it is merged. Add a new one.
 
 Step 3: Save and list invoices in DSQL
