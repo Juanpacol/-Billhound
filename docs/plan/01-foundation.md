@@ -64,11 +64,11 @@ GET /invoices returns the newest 100 invoices, with an optional status filter. G
 
 POST /invoices/{id}/decision takes the outcome and an optional note, and returns the updated detail.
 
-POST /invoices/{id}/corrections takes all the invoice fields with their final values, and returns the updated detail with the new flags.
+POST /invoices/{id}/corrections takes all the invoice fields twice, as the analyst saw them and with their final values. It returns the updated detail with the new flags.
 
 The types are CreateInvoiceRequest, CreateInvoiceResponse, InvoiceList, InvoiceSummary, InvoiceDetail, FlagDto, CorrectionRequest, CorrectionDto, DecisionRequest and ErrorBody.
 
-ErrorBody holds only a code, which the web app translates: invalid_request, unauthorized, not_found, wrong_status or unavailable.
+ErrorBody holds only a code, which the web app translates: invalid_request, unauthorized, not_found, wrong_status, conflict or unavailable.
 
 Frozen message and settings
 

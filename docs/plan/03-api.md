@@ -54,7 +54,9 @@ Step 6: Correct a misread invoice field
 
 Add CorrectInvoice. Check the new values with the same validation the worker uses, and return 400 with invalid_request if they are wrong. Then load the supplier history without this invoice, check for fraud again and save.
 
-On Conflict, load the history and check again, up to three times. The analyst comes from the login, as in a decision. Only an InReview invoice accepts a correction. The model is not called again.
+First compare the values the analyst saw with the current ones, and return 409 with conflict if they differ. On Conflict when saving, load the invoice and the history and check again, up to three times.
+
+The analyst comes from the login, as in a decision. Only an InReview invoice accepts a correction. The model is not called again.
 
 Step 7: Connect the API to real services
 
