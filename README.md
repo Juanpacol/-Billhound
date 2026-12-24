@@ -14,7 +14,7 @@ The code that processes an uploaded invoice is written and tested. It checks the
 
 The first flags you see are part of the sample data. When you correct an invoice, the real rules run.
 
-In AWS there is private storage for the PDFs, a queue and an empty database. They deploy on each merge to main. Nothing uses them yet.
+In AWS there is private storage for the PDFs, a queue and an empty database. They deploy on each merge to main. Nothing uses them yet. A command to create the tables is ready, but the deploy does not run it.
 
 Still missing: reading invoices with a model, the login, the web app and the connection between the code and AWS.
 
