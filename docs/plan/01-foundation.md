@@ -18,7 +18,9 @@ Nothing. Rust must be installed first with rustup.
 
 Frozen domain types
 
-InvoiceId is a random UUID. SupplierTaxId, InvoiceNumber and BankAccount are text types that remove spaces and punctuation and use upper case when created, so comparing them is safe.
+InvoiceId is a random UUID. SupplierTaxId, InvoiceNumber and BankAccount are text types.
+
+Each one keeps the original text to show, like F-101, and a clean text to compare, like F101. The clean one has no spaces or punctuation and uses upper case. Two values are equal when their clean texts are equal.
 
 Money has minor_units (i64) and currency (three letters). InvoiceStatus is Pending, InReview, Failed, Approved or Rejected.
 
