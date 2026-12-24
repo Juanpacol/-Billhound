@@ -11,3 +11,6 @@ pub mod process_invoice;
 mod error;
 
 pub use error::AppError;
+
+/// How many times to repeat the fraud check when the history changes.
+const MAX_REPEATS: u32 = 3;

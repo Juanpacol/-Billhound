@@ -6,12 +6,9 @@ use billhound_domain::{
 };
 
 use crate::{
-    AppError,
+    AppError, MAX_REPEATS,
     ports::{InvoiceReader, InvoiceRepository, InvoiceStorage},
 };
-
-/// How many times to repeat the fraud check when the history changes.
-const MAX_REPEATS: u32 = 3;
 
 /// Reads an uploaded invoice, checks it and leaves it ready for an analyst.
 pub struct ProcessInvoice {

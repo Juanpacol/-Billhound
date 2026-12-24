@@ -5,8 +5,8 @@ use billhound_contracts::{
     InvoiceDetail, InvoiceStatusDto, InvoiceSummary, MoneyDto, OutcomeDto,
 };
 use billhound_domain::{
-    Correction, Decision, DuplicateReason, FailureReason, Flag, Invoice, InvoiceData,
-    InvoiceStatus, Money, Outcome,
+    Correction, Decision, DuplicateReason, ExtractedInvoice, FailureReason, Flag, Invoice,
+    InvoiceData, InvoiceStatus, Money, Outcome,
 };
 
 pub fn summary(invoice: Invoice) -> InvoiceSummary {
@@ -53,6 +53,27 @@ pub fn domain_outcome(outcome: OutcomeDto) -> Outcome {
         OutcomeDto::Approved => Outcome::Approved,
         OutcomeDto::Rejected => Outcome::Rejected,
     }
+}
+
+/// Uses the same checks as the data the model reads. Returns `None` if a value
+/// is wrong.
+pub fn domain_data(data: InvoiceDataDto) -> Option<InvoiceData> {
+    let MoneyDto {
+        minor_units,
+        currency,
+    } = data.total;
+    // The checks expect text like 1234.56. A negative number becomes text that
+    // they reject.
+    let total = format!("{}.{:02}", minor_units / 100, minor_units % 100);
+    InvoiceData::from_extracted(&ExtractedInvoice {
+        supplier_name: Some(data.supplier_name),
+        supplier_tax_id: Some(data.supplier_tax_id),
+        invoice_number: Some(data.invoice_number),
+        issue_date: Some(data.issue_date.to_string()),
+        total: Some(total),
+        currency: Some(currency),
+        bank_account: data.bank_account,
+    })
 }
 
 fn status(status: InvoiceStatus) -> InvoiceStatusDto {
