@@ -5,3 +5,4 @@ node_modules/
 .next/
 *.pyc
 .DS_Store
+app/backend/target/

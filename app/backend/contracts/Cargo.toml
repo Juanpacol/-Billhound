@@ -1,0 +1,5 @@
+[package]
+name = "billhound-contracts"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

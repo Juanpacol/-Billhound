@@ -78,19 +78,19 @@ The adapters are DsqlRepository::connect(endpoint), S3Storage::connect(bucket) a
 
 Steps
 
-Step 1: Add backend workspace and crate stubs
+AB#265: Add backend workspace and crate stubs
 
 Create the Cargo workspace and all crates: domain, application, contracts, fakes, dsql, s3, muse_spark, api and worker. Name them with the billhound prefix, like billhound-domain. Add an empty file for each path the README gives to blocks 2 and 3.
 
-Step 2: Define domain types and application ports
+AB#266: Define domain types and application ports
 
 Add the types, traits and error above. Test how the text types clean their input.
 
-Step 3: Define API contracts and OpenAPI file
+AB#267: Define API contracts and OpenAPI file
 
 Add the HTTP types and the five routes as stubs that return 501, described with utoipa. Add an openapi binary to the api crate and commit its output as contracts/openapi.json.
 
-Step 4: Add in-memory fakes
+AB#268: Add in-memory fakes
 
 Add FakeRepository, FakeStorage and FakeReader. The repository starts with sample invoices in every status. The reader returns whatever the test sets.
 
