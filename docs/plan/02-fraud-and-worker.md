@@ -18,21 +18,21 @@ InvoiceData::from_extracted and check_fraud(data, history, limits), which return
 
 Steps
 
-Step 1: Validate extracted invoice data
+AB#277: Validate extracted invoice data
 
 Turn ExtractedInvoice into InvoiceData. Everything except the bank account is required. The date is year-month-day and the total is a plain decimal like 1234.56, greater than zero.
 
 Convert the total to hundredths without floating point numbers. Reject more than two decimals instead of rounding. Never guess a missing value.
 
-Step 2: Flag duplicate invoices
+AB#278: Flag duplicate invoices
 
 Raise a flag when the supplier already sent the same number, or the same amount, currency and date under another number. Raise one flag at most. The same number wins, then the oldest match.
 
-Step 3: Flag bank account changes
+AB#279: Flag bank account changes
 
 Compare with the approved invoice that has an account and the latest decision time. Raise nothing if there is no such invoice or the new one has no account.
 
-Step 4: Flag unusual amounts
+AB#280: Flag unusual amounts
 
 Use only approved invoices in the same currency, and require at least five. Flag a total greater than three times the median. Exactly three times is not a flag.
 
