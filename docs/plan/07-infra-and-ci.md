@@ -30,6 +30,10 @@ Create a CDK app in TypeScript with one empty stack. Run the CDK bootstrap once 
 
 GitHub Actions gets short-lived AWS access through OIDC, with no stored keys. The role accepts only this repository and the main branch. Run one deploy at a time.
 
+Every pull request runs the infra tests and shows the CDK diff in the run summary. It uses a second role that can only read our stack templates. Read the diff before merging.
+
+Both roles live in their own stack, BillhoundGithub. GitHub never deploys that stack. A person with admin access runs `npx cdk deploy BillhoundGithub` when it changes.
+
 ### `AB#255: Add invoice storage and queue`
 
 Add a private S3 bucket, an SQS queue and a dead-letter queue. S3 tells the queue when a file arrives under invoices/. Allow browser uploads with PUT from the web app address only.
