@@ -1,0 +1,73 @@
+name: infra
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Naming bash also turns on pipefail, so a failed diff is not hidden.
+    shell: bash
+    working-directory: infra
+
+jobs:
+  infra-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npx cdk synth --quiet
+
+  # Shows what the pull request changes in AWS. Forks get no AWS access.
+  infra-diff:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: infra-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/billhound-github-diff
+          aws-region: us-east-1
+      - name: Show the diff in the run summary
+        run: |
+          npx cdk diff --method=template --no-color 2>&1 | sed -E 's/[0-9]{12}/ACCOUNT/g' | tee diff.txt
+          { echo '```'; cat diff.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  infra-deploy:
+    if: github.event_name == 'push'
+    needs: infra-test
+    runs-on: ubuntu-latest
+    # One deploy at a time. A running deploy is never cancelled.
+    concurrency:
+      group: infra-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/billhound-github-deploy
+          aws-region: us-east-1
+      - run: npx cdk deploy Billhound --require-approval never
