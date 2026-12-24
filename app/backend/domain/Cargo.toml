@@ -3,3 +3,7 @@ name = "billhound-domain"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["std", "clock"] }
+uuid = { version = "1.30.0", features = ["v4"] }
