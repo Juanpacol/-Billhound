@@ -27,7 +27,7 @@ mod tests {
 
     use super::*;
     use crate::{
-        InvoiceId, InvoiceStatus, SupplierHistory,
+        FraudLimits, InvoiceId, InvoiceStatus, SupplierHistory,
         fraud::{check_fraud, test_data::data},
     };
 
@@ -46,7 +46,7 @@ mod tests {
             version: 1,
             invoices,
         };
-        check_fraud(new, &history)
+        check_fraud(new, &history, FraudLimits::default())
     }
 
     fn duplicate_of(id: u128, reason: DuplicateReason) -> Vec<Flag> {

@@ -2,16 +2,22 @@
 
 mod bank_account;
 mod duplicate;
+mod unusual_amount;
 
-use crate::{Flag, InvoiceData, SupplierHistory};
+use crate::{Flag, FraudLimits, InvoiceData, SupplierHistory};
 
 /// Runs every rule. The history belongs to the supplier of `data` and must
 /// not include the invoice being checked.
-pub fn check_fraud(data: &InvoiceData, history: &SupplierHistory) -> Vec<Flag> {
+pub fn check_fraud(
+    data: &InvoiceData,
+    history: &SupplierHistory,
+    limits: FraudLimits,
+) -> Vec<Flag> {
     let past = &history.invoices;
     [
         duplicate::check(data, past),
         bank_account::check(data, past),
+        unusual_amount::check(data, past, limits),
     ]
     .into_iter()
     .flatten()

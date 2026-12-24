@@ -57,10 +57,7 @@ fn reviewed(number: u128, created_at: DateTime<Utc>, data: InvoiceData) -> Invoi
             input_tokens: 1200,
             output_tokens: 150,
         },
-        limits: FraudLimits {
-            times_median: 3,
-            min_approved_invoices: 5,
-        },
+        limits: FraudLimits::default(),
     });
     invoice
 }
