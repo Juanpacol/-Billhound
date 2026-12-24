@@ -97,6 +97,7 @@ dependencies = [
  "regex",
  "sqlx",
  "thiserror",
+ "tokio",
  "url",
 ]
 
@@ -702,9 +703,14 @@ dependencies = [
 name = "billhound-dsql"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "aurora-dsql-sqlx-connector",
+ "billhound-application",
+ "billhound-domain",
+ "chrono",
  "sqlx",
  "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -2898,6 +2904,7 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "cfg-if",
+ "chrono",
  "crc",
  "crossbeam-queue",
  "either",
@@ -2922,6 +2929,7 @@ dependencies = [
  "tokio-stream",
  "tracing",
  "url",
+ "uuid",
  "webpki-roots",
 ]
 
@@ -2973,6 +2981,7 @@ dependencies = [
  "bitflags",
  "byteorder",
  "bytes",
+ "chrono",
  "crc",
  "digest 0.11.3",
  "dotenvy",
@@ -2988,6 +2997,7 @@ dependencies = [
  "sqlx-core",
  "thiserror",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -3000,6 +3010,7 @@ dependencies = [
  "base64 0.22.1",
  "bitflags",
  "byteorder",
+ "chrono",
  "crc",
  "dotenvy",
  "etcetera",
@@ -3022,6 +3033,7 @@ dependencies = [
  "stringprep",
  "thiserror",
  "tracing",
+ "uuid",
  "whoami",
 ]
 
@@ -3032,6 +3044,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "88b6b78a34ddcb1db4046d462db8f79cee811019d7297b99fca8fac5de26672e"
 dependencies = [
  "atoi",
+ "chrono",
  "flume",
  "form_urlencoded",
  "futures-channel",
@@ -3047,6 +3060,7 @@ dependencies = [
  "thiserror",
  "tracing",
  "url",
+ "uuid",
 ]
 
 [[package]]

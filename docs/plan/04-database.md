@@ -48,7 +48,7 @@ Tax IDs, invoice numbers and accounts are saved with their original text. The ke
 
 Use one schema change per file. Start it with -- no-transaction and use IF NOT EXISTS, so it can run again safely. Store amounts as bigint. Never edit a migration after it is merged. Add a new one.
 
-Step 3: Save and list invoices in DSQL
+AB#286: Save and list invoices in DSQL
 
 Implement connect, create, get and list. Pass every value as a query parameter and never build SQL from text.
 
@@ -74,11 +74,10 @@ Done when
 
 check_repository passes on a real DSQL cluster, and so does a test where two invoices from one new supplier are saved at the same time. One is saved and the other gets Conflict.
 
-The migrate command can run twice in a row without errors. Tests that need the cluster are ignored by default, so other people can run the workspace tests without AWS.
+The migrate command can run twice in a row without errors. The tests run it first. They write rows, so never use the address of the Billhound cluster. Tests that need the cluster are ignored by default, so other people can run the workspace tests without AWS.
 
 ```
 cd app/backend
-export DSQL_ENDPOINT=<your test cluster>
-cargo run -p billhound-dsql --bin migrate
-cargo test -p billhound-dsql -- --ignored
+export DSQL_TEST_ENDPOINT=<your test cluster>
+cargo test -p billhound-dsql -- --ignored --test-threads=1
 ```
