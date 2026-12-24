@@ -46,3 +46,13 @@ test("a message moves to the failed queue after three attempts", () => {
     },
   });
 });
+
+test("the database cannot be deleted by mistake", () => {
+  template.hasResourceProperties("AWS::DSQL::Cluster", { DeletionProtectionEnabled: true });
+});
+
+test("the database address is a stack output", () => {
+  template.hasOutput("DatabaseEndpoint", {
+    Value: { "Fn::GetAtt": [Match.stringLikeRegexp("^Database"), "Endpoint"] },
+  });
+});
