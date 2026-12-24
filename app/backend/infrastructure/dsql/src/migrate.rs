@@ -13,8 +13,7 @@ fn migrations() -> Migrator {
 /// Applies the migrations that the database does not have yet. It logs in with
 /// the AWS credentials of the environment.
 pub async fn migrate(endpoint: &str) -> Result<(), Box<dyn Error + Send + Sync>> {
-    let url = format!("postgres://admin@{endpoint}/postgres");
-    let mut connection = connection::connect(&url).await?;
+    let mut connection = connection::connect(&crate::url(endpoint)).await?;
     migrations().run(&mut connection).await?;
     Ok(())
 }
