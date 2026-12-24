@@ -1,30 +1,63 @@
 use axum::{
     Json,
+    extract::rejection::{PathRejection, QueryRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use billhound_application::AppError;
 use billhound_contracts::{ErrorBody, ErrorCode};
 
-/// The only place that turns an application error into an HTTP answer.
+/// The only place that turns an error into an HTTP answer.
 #[derive(Debug)]
-pub struct ApiError(pub AppError);
+pub enum ApiError {
+    /// The request does not follow the contract.
+    InvalidRequest,
+    App(AppError),
+}
+
+impl From<AppError> for ApiError {
+    fn from(error: AppError) -> Self {
+        Self::App(error)
+    }
+}
+
+impl From<PathRejection> for ApiError {
+    fn from(_: PathRejection) -> Self {
+        Self::InvalidRequest
+    }
+}
+
+impl From<QueryRejection> for ApiError {
+    fn from(_: QueryRejection) -> Self {
+        Self::InvalidRequest
+    }
+}
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let (status, code) = match &self.0 {
+        let error = match self {
+            Self::InvalidRequest => {
+                return answer(StatusCode::BAD_REQUEST, ErrorCode::InvalidRequest);
+            }
+            Self::App(error) => error,
+        };
+        let (status, code) = match &error {
             AppError::NotFound => (StatusCode::NOT_FOUND, ErrorCode::NotFound),
             AppError::WrongStatus => (StatusCode::CONFLICT, ErrorCode::WrongStatus),
             AppError::Conflict => (StatusCode::CONFLICT, ErrorCode::Conflict),
             // The API never reads a PDF, so Unreadable is unexpected here.
             AppError::Unavailable(_) | AppError::Unreadable => {
                 // The detail stays in the logs.
-                tracing::error!(error = %self.0, "request failed");
+                tracing::error!(%error, "request failed");
                 (StatusCode::SERVICE_UNAVAILABLE, ErrorCode::Unavailable)
             }
         };
-        (status, Json(ErrorBody { code })).into_response()
+        answer(status, code)
     }
+}
+
+fn answer(status: StatusCode, code: ErrorCode) -> Response {
+    (status, Json(ErrorBody { code })).into_response()
 }
 
 #[cfg(test)]
@@ -43,7 +76,7 @@ mod tests {
             (AppError::Unreadable, 503, "unavailable"),
             (AppError::Unavailable(detail), 503, "unavailable"),
         ] {
-            let response = ApiError(error).into_response();
+            let response = ApiError::App(error).into_response();
             assert_eq!(response.status(), status);
 
             // The whole body, so no detail can slip in.

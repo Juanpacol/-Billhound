@@ -1,5 +1,6 @@
 //! HTTP API. Block 3 fills in the routes.
 
+mod convert;
 mod error;
 mod routes;
 
@@ -41,7 +42,7 @@ fn api() -> OpenApiRouter<AppState> {
 pub fn router(state: AppState) -> Router {
     let router: Router<AppState> = api().into();
     router
-        .fallback(async || ApiError(AppError::NotFound))
+        .fallback(async || ApiError::App(AppError::NotFound))
         .with_state(state)
 }
 

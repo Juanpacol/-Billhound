@@ -1,36 +1,15 @@
-use std::sync::Arc;
+mod common;
 
-use axum::{
-    body::{Body, to_bytes},
-    http::{Request, StatusCode},
-    response::Response,
-};
-use billhound_api::AppState;
+use axum::http::StatusCode;
 use billhound_contracts::{ErrorBody, ErrorCode};
-use billhound_fakes::{FakeRepository, FakeStorage};
-use tower::ServiceExt;
+use common::{json, send};
 
 const ID: &str = "/invoices/7f0c1f1e-3b1a-4c55-9d2e-0a6f5b8c9d10";
 
-async fn send(method: &str, path: &str) -> Response {
-    let request = Request::builder()
-        .method(method)
-        .uri(path)
-        .body(Body::empty())
-        .unwrap();
-    let state = AppState {
-        repository: Arc::new(FakeRepository::with_samples()),
-        storage: Arc::new(FakeStorage::default()),
-    };
-    billhound_api::router(state).oneshot(request).await.unwrap()
-}
-
 #[tokio::test]
-async fn the_five_routes_answer_not_implemented() {
+async fn unfinished_routes_answer_not_implemented() {
     for (method, path) in [
         ("POST", "/invoices".to_string()),
-        ("GET", "/invoices".to_string()),
-        ("GET", ID.to_string()),
         ("POST", format!("{ID}/corrections")),
         ("POST", format!("{ID}/decision")),
     ] {
@@ -46,10 +25,7 @@ async fn the_five_routes_answer_not_implemented() {
 async fn unknown_routes_answer_not_found() {
     let response = send("GET", "/other").await;
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
-
-    let body = to_bytes(response.into_body(), 1024).await.unwrap();
-    let body: ErrorBody = serde_json::from_slice(&body).unwrap();
-    assert_eq!(body.code, ErrorCode::NotFound);
+    assert_eq!(json::<ErrorBody>(response).await.code, ErrorCode::NotFound);
 }
 
 #[test]
