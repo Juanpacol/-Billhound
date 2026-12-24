@@ -36,7 +36,7 @@ Check that sqlx migrations work. They normally take a lock that DSQL may not sup
 
 Commit only docs/spikes/dsql.md, under 40 lines: what worked, what failed and the versions used. If sqlx migrations fail, replace them with a short runner in the migrate binary.
 
-Step 2: Add invoice tables and the migrate command
+AB#285: Add invoice tables and the migrate command
 
 Add five tables. The first is suppliers, with the tax ID as key and a version number. The second is invoices, with the status, file name, failure reason, invoice data and analysis details.
 
