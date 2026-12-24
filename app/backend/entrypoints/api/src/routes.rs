@@ -2,11 +2,13 @@ use axum::{
     Json,
     extract::{
         Path, Query, State,
-        rejection::{PathRejection, QueryRejection},
+        rejection::{JsonRejection, PathRejection, QueryRejection},
     },
     http::StatusCode,
 };
-use billhound_application::{get_invoice::GetInvoice, list_invoices::ListInvoices};
+use billhound_application::{
+    create_invoice::CreateInvoice, get_invoice::GetInvoice, list_invoices::ListInvoices,
+};
 use billhound_contracts::{
     CorrectionRequest, CreateInvoiceRequest, CreateInvoiceResponse, DecisionRequest, ErrorBody,
     InvoiceDetail, InvoiceList, InvoiceStatusDto,
@@ -16,6 +18,9 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{AppState, convert, error::ApiError};
+
+/// In characters. The contract says the same.
+const MAX_FILE_NAME: usize = 200;
 
 #[derive(Deserialize)]
 pub struct ListQuery {
@@ -34,8 +39,24 @@ pub struct ListQuery {
         (status = 503, body = ErrorBody),
     )
 )]
-pub async fn create_invoice() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+pub async fn create_invoice(
+    State(state): State<AppState>,
+    body: Result<Json<CreateInvoiceRequest>, JsonRejection>,
+) -> Result<(StatusCode, Json<CreateInvoiceResponse>), ApiError> {
+    let Json(CreateInvoiceRequest { file_name }) = body?;
+    if file_name.trim().is_empty() || file_name.chars().count() > MAX_FILE_NAME {
+        return Err(ApiError::InvalidRequest);
+    }
+    let use_case = CreateInvoice {
+        repository: state.repository,
+        storage: state.storage,
+    };
+    let (id, upload_url) = use_case.run(file_name).await?;
+    let id = id.0;
+    Ok((
+        StatusCode::CREATED,
+        Json(CreateInvoiceResponse { id, upload_url }),
+    ))
 }
 
 /// Returns the newest 100 invoices.

@@ -32,7 +32,7 @@ Add ListInvoices and GetInvoice with their two routes. Convert domain types to H
 
 Include the PDF link only when the file has arrived, which means any status except Pending.
 
-Step 3: Create an invoice upload
+AB#273: Create an invoice upload
 
 Save the invoice as Pending first, then return the signed URL. The ID comes from the server and is the only part of the object key that changes. The file name is only for display.
 

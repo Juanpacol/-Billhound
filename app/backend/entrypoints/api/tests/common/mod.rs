@@ -1,8 +1,12 @@
+// Each test file uses only some of these.
+#![allow(dead_code)]
+
 use std::sync::Arc;
 
 use axum::{
+    Router,
     body::{Body, to_bytes},
-    http::Request,
+    http::{Request, header::CONTENT_TYPE},
     response::Response,
 };
 use billhound_api::AppState;
@@ -10,18 +14,27 @@ use billhound_fakes::{FakeRepository, FakeStorage};
 use serde::de::DeserializeOwned;
 use tower::ServiceExt;
 
-/// Sends a request to a new API that has the sample invoices.
-pub async fn send(method: &str, path: &str) -> Response {
+/// A new API that has the sample invoices.
+pub fn app() -> Router {
+    billhound_api::router(AppState {
+        repository: Arc::new(FakeRepository::with_samples()),
+        storage: Arc::new(FakeStorage::default()),
+    })
+}
+
+pub async fn send_to(app: &Router, method: &str, path: &str, body: &str) -> Response {
     let request = Request::builder()
         .method(method)
         .uri(path)
-        .body(Body::empty())
+        .header(CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_owned()))
         .unwrap();
-    let state = AppState {
-        repository: Arc::new(FakeRepository::with_samples()),
-        storage: Arc::new(FakeStorage::default()),
-    };
-    billhound_api::router(state).oneshot(request).await.unwrap()
+    app.clone().oneshot(request).await.unwrap()
+}
+
+/// Sends one request without a body to a new API.
+pub async fn send(method: &str, path: &str) -> Response {
+    send_to(&app(), method, path, "").await
 }
 
 pub async fn json<T: DeserializeOwned>(response: Response) -> T {

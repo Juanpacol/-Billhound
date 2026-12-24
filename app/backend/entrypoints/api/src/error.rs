@@ -1,6 +1,6 @@
 use axum::{
     Json,
-    extract::rejection::{PathRejection, QueryRejection},
+    extract::rejection::{JsonRejection, PathRejection, QueryRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -18,6 +18,12 @@ pub enum ApiError {
 impl From<AppError> for ApiError {
     fn from(error: AppError) -> Self {
         Self::App(error)
+    }
+}
+
+impl From<JsonRejection> for ApiError {
+    fn from(_: JsonRejection) -> Self {
+        Self::InvalidRequest
     }
 }
 
