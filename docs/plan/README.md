@@ -1,8 +1,8 @@
-# Work plan
+Work plan
 
 The work is split into seven blocks for a team of six. One person does block 1 first. After that, blocks 2 to 7 run in parallel, one person each, because every block works against fakes and owns its own folders.
 
-## Order
+Order
 
 ```
 01-foundation
@@ -21,11 +21,11 @@ Blocks 2 and 3 end with a small pull request that swaps fakes for real adapters.
 
 The author of block 1 takes one of the parallel blocks afterwards. If someone is missing, take blocks 2, 4 and 5 first, because they carry the most risk.
 
-## How to start a block
+How to start a block
 
 Pick a block with no owner and tell the team. Read CLAUDE.md, then block 1, then your own block file. You do not need the others.
 
-Each step in a block is one pull request with its own user story in Azure Boards. Create or pick the story first, then use its real number in place of `<number>`. For story 12 the branch looks like this.
+Each step in a block is one pull request with its own user story in Azure Boards. Create or pick the story first, then use its number in the branch, the commits and the pull request title. For story 12 the branch looks like this.
 
 ```
 git config core.hooksPath .githooks
@@ -35,7 +35,7 @@ git switch -c AB-12-add-invoice-upload
 
 Merge small and often. Rebase on main every day.
 
-## Who owns what
+Who owns what
 
 ```
 app/backend/
@@ -78,17 +78,17 @@ A new library goes in the Cargo.toml of your own crate, not the workspace one. C
 
 A change to a frozen contract goes in its own pull request, reviewed by every block that uses it. Do not mix it with other work.
 
-## Service goals
+Service goals
 
 These numbers are starting values. Measure them in the end-to-end check and change them if they turn out to be wrong.
 
 Speed: 95 of every 100 invoices are ready for review within two minutes of the upload, while Muse Spark is available.
 
-Safety: sending the same message again never creates a second result. No invoice stays `Pending` for more than an hour without the analyst seeing a notice.
+Safety: sending the same message again never creates a second result. No invoice stays Pending for more than an hour without the analyst seeing a notice.
 
 Accuracy: every total, tax ID, invoice number and bank account in the normal fixtures is read correctly, in Spanish and in English.
 
-## End-to-end check
+End-to-end check
 
 The owner of block 7 leads this once everything is deployed. Upload and approve five normal invoices from one supplier, then upload one invoice for each fraud rule. The files are in fixtures.
 
@@ -96,7 +96,7 @@ It passes when each bad invoice shows its flag, the analyst can decide on it in 
 
 Also upload a file that is not an invoice, and correct one field before deciding. Write down the time each invoice took and compare it with the service goals.
 
-## Open decisions
+Open decisions
 
 CLAUDE.md does not settle these points. The plan uses the simplest option for each. Object before block 1 is merged, because changes get expensive later.
 
@@ -112,7 +112,7 @@ History for duplicates: every invoice read before counts, including rejected one
 
 Decisions: one final decision per invoice, with an optional note. There is no undo.
 
-Corrections: an analyst can correct any field while the invoice is `InReview`. The fraud rules run again, and the values the model read are never lost. A failed invoice cannot be corrected.
+Corrections: an analyst can correct any field while the invoice is InReview. The fraud rules run again, and the values the model read are never lost. A failed invoice cannot be corrected.
 
 Rules after a correction: compare with every other invoice of the supplier, even later ones. Flags already raised on other invoices do not change.
 
