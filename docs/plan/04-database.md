@@ -20,15 +20,15 @@ DsqlRepository::connect(endpoint) for blocks 2 and 3. The billhound-dsql migrate
 
 What we know about DSQL
 
-The AWS guide says that a transaction can hold only one schema change and cannot mix it with data changes. Indexes are created with CREATE INDEX ASYNC. The spike must confirm this on a real cluster.
+The AWS guide says that a transaction can hold only one schema change and cannot mix it with data changes. Indexes are created with CREATE INDEX ASYNC. The spike confirmed this on a real cluster. docs/spikes/dsql.md has the results.
 
 There are no blocking locks. When two transactions change the same row, the later one fails on commit with code 40001 and must be tried again. The same code also appears after a schema change.
 
-Login uses short-lived IAM tokens and connections close after one hour. The aurora-dsql-sqlx-connector crate should handle the tokens. Version 0.2 is built for sqlx 0.9.
+Login uses short-lived IAM tokens and connections close after one hour. The aurora-dsql-sqlx-connector crate handles the tokens. Version 0.2 is built for sqlx 0.9.
 
 Steps
 
-Step 1: Test sqlx and migrations on Aurora DSQL
+AB#284: Test sqlx and migrations on Aurora DSQL
 
 Do this on day one, in a throwaway project outside the repo. Create a cluster, connect with the connector, create a table and an index, and make two transactions collide.
 
@@ -46,7 +46,7 @@ The fifth is corrections, linked to an invoice, with the values before and after
 
 Tax IDs, invoice numbers and accounts are saved with their original text. The key of suppliers is the clean tax ID, and each invoice also has it to find its supplier.
 
-Use one schema change per file. Store amounts as bigint. Never edit a migration after it is merged. Add a new one.
+Use one schema change per file. Start it with -- no-transaction and use IF NOT EXISTS, so it can run again safely. Store amounts as bigint. Never edit a migration after it is merged. Add a new one.
 
 Step 3: Save and list invoices in DSQL
 
