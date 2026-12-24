@@ -40,6 +40,8 @@ Add a private S3 bucket, an SQS queue and a dead-letter queue. S3 tells the queu
 
 Move a message to the dead-letter queue after three failed attempts. Give the queue a visibility timeout of 18 minutes.
 
+The allowed address is http://localhost:5173 until AB#261 adds the Amplify one. CDK also creates a small Lambda function that connects the bucket to the queue during a deploy.
+
 ### `AB#256: Add the Aurora DSQL cluster`
 
 Add one DSQL cluster with deletion protection. Create no tables here, because block 4 owns the migrations.
