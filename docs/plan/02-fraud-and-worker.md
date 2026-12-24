@@ -40,7 +40,7 @@ With an even count, the median is the average of the two middle values. Compare 
 
 Keep the limits, three times and five invoices, in one default FraudLimits value. The use case saves the limits it used with the result.
 
-Step 5: Add invoice processing use case
+AB#281: Add invoice processing use case
 
 Load the invoice. If it is not Pending, stop with success, because the message was already handled. Then read the PDF, call the reader, validate, load the history, check for fraud and save.
 

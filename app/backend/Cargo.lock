@@ -157,8 +157,10 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "billhound-domain",
+ "billhound-fakes",
  "chrono",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
