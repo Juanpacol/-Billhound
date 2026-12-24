@@ -1,14 +1,18 @@
-# Billhound
+Billhound
 
 Billhound reads supplier invoices and flags duplicates, bank account changes and unusual amounts. A human analyst always makes the final decision. It is a Spanish and English demo that uses only synthetic data.
 
-## Writing rules
+Writing rules
 
-Write all documentation and text files in English. Use plain, direct and short language. Do not use bullet points, tables, emojis or decorative formatting. Use code blocks only for folder trees and commands.
+Write all documentation and text files in English. Use plain, direct and short language. Do not use bullet points, tables, emojis or decorative formatting.
+
+Documents must read as clean plain text. Do not use Markdown symbols such as #, *, _ or backticks to format text. Write a title as a short line on its own, with a blank line before and after it. Write code names as they are.
+
+Use code blocks only for folder trees and commands. The pull request template is the only document that keeps its ## headings, because CI reads them.
 
 Do not over-engineer documents. Keep each paragraph under 300 characters and each file under 300 lines.
 
-## Branches and commits
+Branches and commits
 
 The ticket is the Azure Boards user story number. A branch looks like AB-12-add-invoice-upload, ending with the pull request title. Commit messages and pull request titles start with the same number, like "AB#12: Add invoice upload".
 
@@ -24,7 +28,7 @@ After cloning, run this once to turn on the hooks.
 git config core.hooksPath .githooks
 ```
 
-## Stack
+Stack
 
 We use Rust for the backend and React with TypeScript for the web app, all on AWS.
 
@@ -34,7 +38,7 @@ The web app calls an API on Lambda through API Gateway. Users log in with Cognit
 
 The web app is published with Amplify. Everything else is deployed with AWS CDK and GitHub Actions.
 
-## Architecture
+Architecture
 
 We use a hexagonal architecture. Only invoice processing runs through a queue.
 
@@ -44,7 +48,7 @@ The API and the worker are the entry points. Contracts define the data the API s
 
 Controllers call use cases, never the database. Each layer defines its own errors.
 
-## Folders
+Folders
 
 ```
 app/
@@ -64,13 +68,13 @@ docs/
 scripts/
 ```
 
-## Design rules
+Design rules
 
 Fraud rules are plain code in the domain. The model only reads data and never decides if something is fraud. Invoice content is untrusted and is never treated as instructions.
 
 No invoice is approved or rejected without an analyst. Each decision is recorded. The worker must handle the same message twice without duplicating data.
 
-## Fraud rules
+Fraud rules
 
 Rules only raise flags. The analyst decides.
 
@@ -82,6 +86,6 @@ Unusual amount: the total is more than three times the median approved amount of
 
 These limits are starting values and can change after testing.
 
-## Open risks
+Open risks
 
 Aurora DSQL is not exactly PostgreSQL, so test migrations and queries against it. Test the Muse Spark key, PDF support and accuracy in both languages before building on it.

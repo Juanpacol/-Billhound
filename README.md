@@ -1,4 +1,4 @@
-# Billhound
+Billhound
 
 AI invoice processing with fraud flags: extracts data from supplier invoices, validates them, flags duplicates, bank-account changes and anomalous amounts, and leaves the final decision to a human analyst.
 
