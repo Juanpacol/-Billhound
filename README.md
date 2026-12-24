@@ -1,7 +1,53 @@
 Billhound
 
-AI invoice processing with fraud flags: extracts data from supplier invoices, validates them, flags duplicates, bank-account changes and anomalous amounts, and leaves the final decision to a human analyst.
+Billhound helps a company check supplier invoices before paying them. It reads each invoice, warns about possible fraud and leaves the decision to a person.
 
-Procesamiento de facturas con IA y alertas de fraude. Demo bilingüe (ES/EN), con datos 100% sintéticos.
+It looks for three things: duplicate invoices, a change of bank account and unusual amounts. It is a demo in Spanish and English, and all its data is invented.
 
-Status: planning. Specification pending approval.
+Status
+
+The project is in progress. This section says what works today.
+
+The API runs on a laptop with sample invoices. It can list invoices, show one, create an upload and record the decision of an analyst. Every decision keeps who made it and when.
+
+In AWS there is private storage for the PDFs, a queue and an empty database. They deploy on each merge to main. Nothing uses them yet.
+
+Still missing: the fraud rules, reading invoices with a model, correcting a misread field, the worker, the login, the web app and the connection between the API and AWS. The flags you see today are part of the sample data.
+
+Run the API
+
+Install Rust with rustup. The right version downloads by itself. You do not need an AWS account.
+
+```
+cd app/backend
+BILLHOUND_FAKES=1 cargo run -p billhound-api --bin billhound-api
+```
+
+In another terminal, list the invoices, then approve one that has a flag. The data goes back to the start when you stop the API.
+
+```
+curl http://localhost:3000/invoices
+curl http://localhost:3000/invoices/00000000-0000-0000-0000-000000000002/decision -H "content-type: application/json" -d '{"outcome":"approved"}'
+```
+
+Run the tests
+
+The infrastructure tests need Node 24. None of these commands touch AWS.
+
+```
+cd app/backend
+cargo test --workspace
+cd ../../infra
+npm ci
+npm test
+```
+
+How it is built
+
+The backend is written in Rust and the infrastructure in TypeScript with AWS CDK. The web app will use React.
+
+The business rules do not know about AWS, the database or the model. That is why the API can run today with everything in memory.
+
+Read more
+
+CLAUDE.md has the architecture and the rules of the project. docs/decisions.md explains the main choices and what we gave up. docs/plan/README.md has the work plan. app/backend/contracts/openapi.json describes the API.
