@@ -19,4 +19,5 @@ publish = false
 
 [workspace.dependencies]
 billhound-domain = { path = "domain" }
+billhound-application = { path = "application" }
 billhound-contracts = { path = "contracts" }
