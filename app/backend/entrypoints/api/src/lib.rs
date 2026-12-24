@@ -1,10 +1,26 @@
 //! HTTP API. Block 3 fills in the routes.
 
+mod error;
 mod routes;
 
+use std::sync::Arc;
+
 use axum::Router;
+use billhound_application::{
+    AppError,
+    ports::{InvoiceRepository, InvoiceStorage},
+};
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
+
+use error::ApiError;
+
+/// What the routes need. Every request shares the same one.
+#[derive(Clone)]
+pub struct AppState {
+    pub repository: Arc<dyn InvoiceRepository>,
+    pub storage: Arc<dyn InvoiceStorage>,
+}
 
 #[derive(OpenApi)]
 #[openapi(info(
@@ -14,7 +30,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 ))]
 struct ApiDoc;
 
-fn api() -> OpenApiRouter {
+fn api() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(routes::create_invoice, routes::list_invoices))
         .routes(routes!(routes::get_invoice))
@@ -22,8 +38,11 @@ fn api() -> OpenApiRouter {
         .routes(routes!(routes::decide_invoice))
 }
 
-pub fn router() -> Router {
-    api().into()
+pub fn router(state: AppState) -> Router {
+    let router: Router<AppState> = api().into();
+    router
+        .fallback(async || ApiError(AppError::NotFound))
+        .with_state(state)
 }
 
 /// The text of contracts/openapi.json.
