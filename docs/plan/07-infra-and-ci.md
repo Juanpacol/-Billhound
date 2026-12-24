@@ -46,6 +46,14 @@ The allowed address is http://localhost:5173 until AB#261 adds the Amplify one. 
 
 Add one DSQL cluster with deletion protection. Create no tables here, because block 4 owns the migrations.
 
+The stack output DatabaseEndpoint holds the address. There is no password. Connect with psql and an IAM token that expires in 15 minutes.
+
+```
+export PGSSLMODE=require
+export PGPASSWORD=$(aws dsql generate-db-connect-admin-auth-token --hostname <address>)
+psql -h <address> -U admin -d postgres -c "SELECT 1"
+```
+
 ### `AB#257: Add the worker function`
 
 Build the worker with cargo-lambda. Connect it to the queue, one message at a time, with a timeout of three minutes. It reads the bucket and the Muse Spark key and connects to DSQL, nothing else.

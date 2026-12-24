@@ -1,4 +1,5 @@
-import { Duration, Stack, type StackProps } from "aws-cdk-lib";
+import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
+import { CfnCluster } from "aws-cdk-lib/aws-dsql";
 import { BlockPublicAccess, Bucket, EventType, HttpMethods } from "aws-cdk-lib/aws-s3";
 import { SqsDestination } from "aws-cdk-lib/aws-s3-notifications";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -26,5 +27,11 @@ export class BillhoundStack extends Stack {
     });
 
     invoices.addEventNotification(EventType.OBJECT_CREATED, new SqsDestination(pending), { prefix: "invoices/" });
+
+    const database = new CfnCluster(this, "Database", {
+      deletionProtectionEnabled: true,
+      tags: [{ key: "Name", value: "billhound" }],
+    });
+    new CfnOutput(this, "DatabaseEndpoint", { value: database.attrEndpoint });
   }
 }
