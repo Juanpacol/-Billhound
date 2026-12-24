@@ -12,6 +12,8 @@ use billhound_contracts::{ErrorBody, ErrorCode};
 pub enum ApiError {
     /// The request does not follow the contract.
     InvalidRequest,
+    /// Nobody is logged in.
+    Unauthorized,
     App(AppError),
 }
 
@@ -44,6 +46,9 @@ impl IntoResponse for ApiError {
         let error = match self {
             Self::InvalidRequest => {
                 return answer(StatusCode::BAD_REQUEST, ErrorCode::InvalidRequest);
+            }
+            Self::Unauthorized => {
+                return answer(StatusCode::UNAUTHORIZED, ErrorCode::Unauthorized);
             }
             Self::App(error) => error,
         };

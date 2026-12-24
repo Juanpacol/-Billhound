@@ -2,11 +2,12 @@
 
 mod convert;
 mod error;
+mod login;
 mod routes;
 
 use std::sync::Arc;
 
-use axum::Router;
+use axum::{Router, middleware::from_fn_with_state};
 use billhound_application::{
     AppError,
     ports::{InvoiceRepository, InvoiceStorage},
@@ -15,6 +16,7 @@ use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use error::ApiError;
+pub use login::{Analyst, Login};
 
 /// What the routes need. Every request shares the same one.
 #[derive(Clone)]
@@ -39,10 +41,11 @@ fn api() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::decide_invoice))
 }
 
-pub fn router(state: AppState) -> Router {
+pub fn router(state: AppState, login: Login) -> Router {
     let router: Router<AppState> = api().into();
     router
         .fallback(async || ApiError::App(AppError::NotFound))
+        .layer(from_fn_with_state(login, login::identify))
         .with_state(state)
 }
 

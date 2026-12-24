@@ -1,6 +1,6 @@
 use std::{env, error::Error, sync::Arc};
 
-use billhound_api::AppState;
+use billhound_api::{AppState, Login};
 use billhound_fakes::{FakeRepository, FakeStorage};
 use tokio::net::TcpListener;
 
@@ -18,6 +18,6 @@ async fn main() -> Result<(), Box<dyn Error>> {
     };
     let listener = TcpListener::bind("127.0.0.1:3000").await?;
     tracing::info!("API with fakes ready on http://localhost:3000");
-    axum::serve(listener, billhound_api::router(state)).await?;
+    axum::serve(listener, billhound_api::router(state, Login::Local)).await?;
     Ok(())
 }

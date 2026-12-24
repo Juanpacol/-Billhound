@@ -38,7 +38,7 @@ Save the invoice as Pending first, then return the signed URL. The ID comes from
 
 Reject an empty file name or one over 200 characters with 400 and invalid_request.
 
-Step 4: Identify the analyst from the login
+AB#274: Identify the analyst from the login
 
 API Gateway checks the Cognito token before calling the API. Read the username from the access token claims in the request context. If it is missing, return 401.
 
