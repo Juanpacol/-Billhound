@@ -38,9 +38,11 @@ Commit only docs/spikes/dsql.md, under 40 lines: what worked, what failed and th
 
 ### `AB#<number>: Add invoice tables and the migrate command`
 
-Add four tables. The first is suppliers, with the tax ID as key and a version number. The second is invoices, with the status, file name, failure reason and invoice data.
+Add five tables. The first is suppliers, with the tax ID as key and a version number. The second is invoices, with the status, file name, failure reason, invoice data and analysis details.
 
 The third is flags, linked to an invoice. The fourth is decisions, with the invoice ID as key, so an invoice cannot have two decisions.
+
+The fifth is corrections, linked to an invoice, with the values before and after, the analyst and the time. Rows are only added, never changed or deleted.
 
 Use one schema change per file. Store amounts as bigint. Never edit a migration after it is merged. Add a new one.
 
@@ -55,6 +57,12 @@ Implement `supplier_history` and `save_analysis`. Read the version and the past 
 Saving is one transaction: raise the supplier version if it is still the one given, move the invoice from `Pending` to `InReview`, and insert the flags. If any part fails, nothing is saved.
 
 For a new supplier, insert the row with version 1. If it already exists, or the commit fails with 40001, return `Conflict`. If the invoice is not `Pending`, return `WrongStatus`.
+
+### `AB#<number>: Save field corrections`
+
+Implement `save_correction`. In one transaction, check that the invoice is `InReview`, raise the supplier version, update the data and limits, replace the flags and add the correction row.
+
+If the tax ID changed, the invoice moves to another supplier. Raise the version of both suppliers, and create the new one if it does not exist. On 40001, return `Conflict`.
 
 ### `AB#<number>: Save decisions and failures`
 

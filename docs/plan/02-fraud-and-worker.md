@@ -14,7 +14,7 @@ Block 1 only. Use `FakeRepository`, `FakeStorage` and `FakeReader` until the las
 
 ## Gives others
 
-`InvoiceData::from_extracted` and `check_fraud(data, history)`, which returns a list of `Flag`. The `ProcessInvoice` use case. The billhound-worker binary, which block 7 deploys.
+`InvoiceData::from_extracted` and `check_fraud(data, history, limits)`, which returns a list of `Flag`. Block 3 also uses both when an analyst corrects a field. The `ProcessInvoice` use case. The billhound-worker binary, which block 7 deploys.
 
 ## Steps
 
@@ -38,7 +38,7 @@ Use only approved invoices in the same currency, and require at least five. Flag
 
 With an even count, the median is the average of the two middle values. Compare whole numbers so nothing is lost to rounding.
 
-Keep the limits, three times and five invoices, as named constants in one place.
+Keep the limits, three times and five invoices, in one default `FraudLimits` value. The use case saves the limits it used with the result.
 
 ### `AB#<number>: Add invoice processing use case`
 
@@ -54,7 +54,9 @@ Read the S3 event inside each SQS message and get the invoice ID from the object
 
 S3 sends a test event with no records when the queue is first connected. Accept it and do nothing. Log and skip keys that are not an invoice, and IDs that do not exist.
 
-Log the invoice ID and the result. Never log invoice content, keys or signed URLs.
+Write one JSON log line for each step: download, read, validate, check and save. Include the invoice ID, the result and the time in milliseconds. The read step also logs the model name and the tokens.
+
+Never log invoice content, keys or signed URLs.
 
 ### `AB#<number>: Connect the worker to real services`
 

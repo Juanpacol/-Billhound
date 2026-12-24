@@ -2,7 +2,7 @@
 
 ## Delivers
 
-The web app in Spanish and English. An analyst can log in, upload an invoice, see the flags and approve or reject.
+The web app in Spanish and English. An analyst can log in, upload an invoice, see the flags, correct a misread field and approve or reject.
 
 ## Owns
 
@@ -38,11 +38,13 @@ Start with the browser language, add a switch and remember the choice. Format da
 
 Show the supplier, number, total, status and flags, with a status filter. Show the file name while there is no supplier yet. Refresh every few seconds while an invoice is `Pending`.
 
+If an invoice has been `Pending` for more than an hour, say that it is taking longer than normal and suggest uploading it again. Use the created time, so no new status is needed.
+
 Include the empty, loading and error states. Translate error codes from the API and never show raw errors.
 
 ### `AB#<number>: Upload an invoice PDF`
 
-Ask the API for an upload URL, then send the file straight to it with PUT. Accept only PDF files up to 10 MB. Do not send the login token to S3.
+Ask the API for an upload URL, then send the file straight to it with PUT. Accept only PDF files up to 10 MB. Show the PDF on screen before sending it, so the analyst can see it is the right file. Do not send the login token to S3.
 
 If the upload fails, tell the user and let them start again. That creates a new invoice.
 
@@ -54,6 +56,10 @@ Approve and Reject both ask for confirmation, with an optional note. After the d
 
 For a `Failed` invoice, show the reason and suggest uploading it again. Show invoice text as plain text only, never as HTML.
 
+### `AB#<number>: Let the analyst correct a misread field`
+
+Let the analyst edit the invoice data next to the PDF while it is `InReview`. After saving, show the new flags. Mark each corrected field with the value the model read, who changed it and when.
+
 ### `AB#<number>: Log in with Cognito`
 
 Use the Cognito login page with the authorization code flow and PKCE, through the react-oidc-context library. Send the access token to the API, not the ID token, because the API reads the username from it.
@@ -62,7 +68,7 @@ Ask the user to log in again when the API returns `unauthorized`. The fake clien
 
 ## Done when
 
-Tests cover the list, the upload, both decisions, a decision that was already made, and the language switch. The app works with a keyboard and on a phone screen.
+Tests cover the list, the upload, a correction, both decisions, a decision that was already made, and the language switch. The app works with a keyboard and on a phone screen.
 
 With the fake client, a person can do the full flow in both languages without AWS. With the settings filled in, the same flow works on the deployed API.
 

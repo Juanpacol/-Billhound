@@ -49,6 +49,7 @@ app/backend/
     src/list_invoices.rs       block 3
     src/get_invoice.rs         block 3
     src/decide_invoice.rs      block 3
+    src/correct_invoice.rs     block 3
   contracts/                   block 1
   infrastructure/fakes/        block 1
   infrastructure/dsql/         block 4
@@ -64,7 +65,9 @@ infra/                         block 7
 amplify.yml                    block 7
 docs/spikes/dsql.md            block 4
 docs/spikes/muse-spark.md      block 5
-docs/plan/, .gitignore         block 1
+docs/aws-teardown.md           block 7
+docs/plan/, docs/decisions.md  block 1
+.gitignore                     block 1
 ```
 
 The deepest path wins. Block 1 creates every backend crate as a stub and then hands each folder to its owner.
@@ -75,11 +78,23 @@ A new library goes in the Cargo.toml of your own crate, not the workspace one. C
 
 A change to a frozen contract goes in its own pull request, reviewed by every block that uses it. Do not mix it with other work.
 
+## Service goals
+
+These numbers are starting values. Measure them in the end-to-end check and change them if they turn out to be wrong.
+
+Speed: 95 of every 100 invoices are ready for review within two minutes of the upload, while Muse Spark is available.
+
+Safety: sending the same message again never creates a second result. No invoice stays `Pending` for more than an hour without the analyst seeing a notice.
+
+Accuracy: every total, tax ID, invoice number and bank account in the normal fixtures is read correctly, in Spanish and in English.
+
 ## End-to-end check
 
 The owner of block 7 leads this once everything is deployed. Upload and approve five normal invoices from one supplier, then upload one invoice for each fraud rule. The files are in fixtures.
 
 It passes when each bad invoice shows its flag, the analyst can decide on it in Spanish and in English, and sending a queue message again changes nothing.
+
+Also upload a file that is not an invoice, and correct one field before deciding. Write down the time each invoice took and compare it with the service goals.
 
 ## Open decisions
 
@@ -96,6 +111,10 @@ Bank account rule: compare with the last approved invoice that has an account. I
 History for duplicates: every invoice read before counts, including rejected ones. Only the later invoice gets the flag.
 
 Decisions: one final decision per invoice, with an optional note. There is no undo.
+
+Corrections: an analyst can correct any field while the invoice is `InReview`. The fraud rules run again, and the values the model read are never lost. A failed invoice cannot be corrected.
+
+Rules after a correction: compare with every other invoice of the supplier, even later ones. Flags already raised on other invoices do not change.
 
 Failed files: the analyst sees the failure and uploads the file again as a new invoice. There is no retry button.
 
