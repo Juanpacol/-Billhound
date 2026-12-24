@@ -90,7 +90,7 @@ Add a CloudWatch alarm for messages in the dead-letter queue and for API errors,
 
 The invoices in the dead-letter queue stay Pending. Fix the cause and send the messages back to the main queue. The worker handles repeated messages safely.
 
-The steps below have no user stories yet. The teardown guide can be written at any time and the two CI checks any time after block 1. The start command needs the first steps of blocks 3 and 6.
+The steps below without a number have no user story yet. The teardown guide can be written at any time. The start command needs the first steps of blocks 3 and 6, and the web tests need app/web.
 
 Step 12: Write the AWS teardown guide
 
@@ -102,17 +102,17 @@ Add scripts/dev.sh, which starts the API with fakes on port 3000 and the web app
 
 The Vite change is in app/web, so the owner of block 6 reviews it. This command never uses AWS, and uploads do not reach real storage. Without the Cognito settings the web app skips the login, and the local API uses the name local-analyst.
 
-Step 14: Check that the domain has no outside dependencies
+AB#269: Test the backend and check the domain dependencies in CI
 
-Add a script that lists the dependencies of billhound-domain with cargo tree. It fails if it finds anything outside a short allowed list: chrono, uuid, thiserror and what they need.
+Run formatting, clippy and tests for the backend on every pull request. Tests that need AWS stay out of CI.
 
-Run it in CI on every pull request. An allowed list is safer than a blocked list, because a new AWS, SQL or HTTP library fails without anyone having to name it.
+A script lists the libraries that billhound-domain uses, with cargo tree. It fails if it finds anything outside a short allowed list: chrono, uuid and thiserror.
 
-Step 15: Run backend and web checks in CI
+An allowed list is safer than a blocked list, because a new AWS, SQL or HTTP library fails without anyone having to name it.
 
-Run formatting, clippy and tests for the backend, and the tests and build for the web app. Skip the web job until app/web exists. Tests that need AWS stay out of CI.
+Step 14: Test the web app in CI
 
-The team has not agreed on these checks yet. Confirm them before merging this step.
+Run the tests and the build of app/web on every pull request, once the folder exists.
 
 Done when
 

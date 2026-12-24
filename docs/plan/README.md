@@ -126,4 +126,4 @@ Database access: the Lambda functions use the DSQL admin role. This is acceptabl
 
 CDK language: TypeScript, because CDK has no official Rust support and the team already uses TypeScript.
 
-CI checks: the plan adds formatting, lint, tests and the domain check. Only the domain check is agreed. The team must confirm the rest.
+CI checks: every pull request runs formatting, lint, tests and the domain check for the backend. The web app gets its own tests later.
