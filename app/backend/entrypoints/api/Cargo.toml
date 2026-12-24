@@ -10,6 +10,7 @@ billhound-application.workspace = true
 billhound-contracts.workspace = true
 billhound-domain.workspace = true
 billhound-fakes.workspace = true
+lambda_http = { version = "1.3.3", default-features = false, features = ["apigw_http"] }
 serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net"] }
 tracing = "0.1.45"

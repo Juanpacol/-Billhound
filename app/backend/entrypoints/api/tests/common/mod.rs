@@ -9,17 +9,22 @@ use axum::{
     http::{Request, header::CONTENT_TYPE},
     response::Response,
 };
-use billhound_api::AppState;
+use billhound_api::{AppState, Login};
 use billhound_fakes::{FakeRepository, FakeStorage};
 use serde::de::DeserializeOwned;
 use tower::ServiceExt;
 
 /// A new API that has the sample invoices.
 pub fn app() -> Router {
-    billhound_api::router(AppState {
+    app_with(Login::Local)
+}
+
+pub fn app_with(login: Login) -> Router {
+    let state = AppState {
         repository: Arc::new(FakeRepository::with_samples()),
         storage: Arc::new(FakeStorage::default()),
-    })
+    };
+    billhound_api::router(state, login)
 }
 
 pub async fn send_to(app: &Router, method: &str, path: &str, body: &str) -> Response {
