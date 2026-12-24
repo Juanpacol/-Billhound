@@ -3,3 +3,8 @@ name = "billhound-application"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+async-trait = "0.1.92"
+billhound-domain.workspace = true
+thiserror = "2.0.24"

@@ -5,4 +5,9 @@ pub mod create_invoice;
 pub mod decide_invoice;
 pub mod get_invoice;
 pub mod list_invoices;
+pub mod ports;
 pub mod process_invoice;
+
+mod error;
+
+pub use error::AppError;

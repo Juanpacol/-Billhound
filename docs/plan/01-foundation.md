@@ -50,6 +50,8 @@ The version matters when two copies of an invoice arrive together. Without it, n
 
 save_correction takes the invoice ID, the Correction, the new flags, the FraudLimits used and the history version. It returns Conflict like save_analysis, and WrongStatus if the invoice is not InReview.
 
+It also returns Conflict if the data before the change is no longer the current one. This stops two analysts from overwriting each other.
+
 mark_failed needs a Pending invoice and save_decision needs an InReview one. Otherwise both return WrongStatus.
 
 InvoiceStorage has upload_url, download_url and read_pdf. InvoiceReader has read, which takes PDF bytes and returns an ExtractedInvoice and its ReadInfo.
