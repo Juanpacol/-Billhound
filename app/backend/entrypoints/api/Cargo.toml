@@ -6,11 +6,16 @@ publish.workspace = true
 
 [dependencies]
 axum = "0.8.9"
+billhound-application.workspace = true
 billhound-contracts.workspace = true
+billhound-fakes.workspace = true
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
 utoipa = "6.0.0"
 utoipa-axum = "0.3.0"
 uuid = "1.30.0"
 
 [dev-dependencies]
+serde_json = "1.0.157"
 tower = { version = "0.5.3", features = ["util"] }

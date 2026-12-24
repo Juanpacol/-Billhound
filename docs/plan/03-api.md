@@ -20,13 +20,13 @@ The five endpoints frozen in block 1, for block 6. The billhound-api binary, whi
 
 Steps
 
-Step 1: Run the API locally with fakes
+AB#270: Run the API locally with fakes
 
-When BILLHOUND_FAKES is 1, main.rs serves the axum app on port 3000 with the fakes. Otherwise it runs on Lambda through lambda_http. Both use the same router.
+When BILLHOUND_FAKES is 1, main.rs serves the axum app on port 3000 with the fakes. Without it, the API refuses to start until the last step connects the real services.
 
 Turn each AppError into a status and an ErrorBody in one place: 404 for NotFound, 409 for WrongStatus and Conflict, and 503 for Unavailable. An unexpected error is also 503. Log the detail but do not send it.
 
-Step 2: List invoices and show invoice details
+AB#271: List invoices and show invoice details
 
 Add ListInvoices and GetInvoice with their two routes. Convert domain types to HTTP types inside the api crate, so the domain never knows about HTTP.
 
@@ -60,7 +60,7 @@ The analyst comes from the login, as in a decision. Only an InReview invoice acc
 
 Step 7: Connect the API to real services
 
-In main.rs, build DsqlRepository and S3Storage from the settings in block 1. Create them once at startup. The API never needs the Muse Spark key.
+Without BILLHOUND_FAKES, run the same router on Lambda through lambda_http. In main.rs, build DsqlRepository and S3Storage from the settings in block 1. Create them once at startup. The API never needs the Muse Spark key.
 
 Done when
 
