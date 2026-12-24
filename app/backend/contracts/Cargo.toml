@@ -3,3 +3,9 @@ name = "billhound-contracts"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["std", "serde"] }
+serde = { version = "1.0.230", features = ["derive"] }
+utoipa = { version = "6.0.0", features = ["chrono", "uuid"] }
+uuid = { version = "1.30.0", features = ["serde"] }

@@ -1,3 +1,8 @@
-//! HTTP API. Block 3 fills this in.
+use tokio::net::TcpListener;
 
-fn main() {}
+#[tokio::main]
+async fn main() -> std::io::Result<()> {
+    let listener = TcpListener::bind("127.0.0.1:3000").await?;
+    println!("API ready on http://localhost:3000");
+    axum::serve(listener, billhound_api::router()).await
+}
