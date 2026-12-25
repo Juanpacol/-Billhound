@@ -1,13 +1,15 @@
 //! These tests write rows in a real cluster, so they are ignored by default.
 //! Set DSQL_TEST_ENDPOINT to the address of a throwaway one.
 
-use std::env;
+use std::{env, sync::Arc};
 
-use billhound_application::{AppError, ports::InvoiceRepository};
+use billhound_application::{AppError, ports::InvoiceRepository, process_invoice::ProcessInvoice};
 use billhound_domain::{
-    DuplicateReason, FailureReason, Flag, Invoice, InvoiceId, InvoiceStatus, Outcome,
+    AnalysisInfo, BankAccount, DuplicateReason, ExtractedInvoice, FailureReason, Flag, FraudLimits,
+    Invoice, InvoiceData, InvoiceId, InvoiceStatus, Outcome, ReadInfo, SupplierHistory,
 };
 use billhound_dsql::{DsqlRepository, migrate};
+use billhound_fakes::{FakeReader, FakeStorage};
 use chrono::{DateTime, Duration, SubsecRound, Utc};
 use sqlx::AssertSqlSafe;
 
@@ -158,4 +160,169 @@ async fn a_failed_invoice_shows_its_reason() {
     assert_eq!(invoice.status, InvoiceStatus::Failed);
     assert_eq!(invoice.failure, Some(FailureReason::InvalidData));
     assert_eq!(invoice.data, None);
+}
+
+/// An invoice of a supplier that no other test uses.
+fn extracted() -> ExtractedInvoice {
+    ExtractedInvoice {
+        supplier_name: Some("Papelería Ejemplo".into()),
+        supplier_tax_id: Some(format!("x-{}", InvoiceId::random())),
+        invoice_number: Some("F-101".into()),
+        issue_date: Some("2026-01-31".into()),
+        total: Some("1234.56".into()),
+        currency: Some("EUR".into()),
+        bank_account: Some("ES 11".into()),
+    }
+}
+
+fn data() -> InvoiceData {
+    InvoiceData::from_extracted(&extracted()).unwrap()
+}
+
+fn analysis() -> AnalysisInfo {
+    AnalysisInfo {
+        read: ReadInfo {
+            model: "test".into(),
+            prompt_version: "1".into(),
+            input_tokens: 10,
+            output_tokens: 20,
+        },
+        limits: FraudLimits::default(),
+    }
+}
+
+async fn save(
+    repository: &DsqlRepository,
+    id: InvoiceId,
+    data: &InvoiceData,
+    version: i64,
+) -> Result<(), AppError> {
+    repository
+        .save_analysis(id, data, &[], &analysis(), version)
+        .await
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn an_analysis_is_saved_with_its_flags() {
+    let repository = repository().await;
+    let data = data();
+    let empty = repository.supplier_history(&data.supplier_tax_id).await;
+    assert_eq!(empty, Ok(SupplierHistory::default()));
+
+    let mut expected = create(&repository, "a.pdf", now()).await;
+    let id = expected.id;
+    expected.status = InvoiceStatus::InReview;
+    expected.data = Some(data.clone());
+    expected.analysis = Some(analysis());
+    expected.flags = vec![
+        Flag::Duplicate {
+            matching_invoice: create(&repository, "b.pdf", now()).await.id,
+            reason: DuplicateReason::SameAmountAndDate,
+        },
+        Flag::BankAccountChange {
+            previous_account: BankAccount::new("ES 00").unwrap(),
+        },
+        Flag::UnusualAmount {
+            median: data.total.clone(),
+        },
+    ];
+    let saved = repository
+        .save_analysis(id, &data, &expected.flags, &analysis(), 0)
+        .await;
+    assert_eq!(saved, Ok(()));
+    assert_eq!(repository.get(id).await, Ok(expected));
+
+    let history = repository.supplier_history(&data.supplier_tax_id).await;
+    let history = history.unwrap();
+    assert_eq!(history.version, 1);
+    assert_eq!((history.invoices.len(), history.invoices[0].id), (1, id));
+    assert_eq!(history.invoices[0].data, data);
+
+    let again = save(&repository, id, &data, 1).await;
+    assert_eq!(again, Err(AppError::WrongStatus));
+    let missing = save(&repository, InvoiceId::random(), &data, 1).await;
+    assert_eq!(missing, Err(AppError::NotFound));
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn a_save_that_fails_changes_nothing() {
+    let repository = repository().await;
+    let data = data();
+    let first = create(&repository, "a.pdf", now()).await.id;
+    save(&repository, first, &data, 0).await.unwrap();
+
+    let second = create(&repository, "b.pdf", now()).await;
+    for old_version in [0, 5] {
+        let result = save(&repository, second.id, &data, old_version).await;
+        assert_eq!(result, Err(AppError::Conflict), "version {old_version}");
+    }
+
+    // This one fails at the last step, after the other changes.
+    let flags = [Flag::Duplicate {
+        matching_invoice: InvoiceId::random(),
+        reason: DuplicateReason::SameNumber,
+    }];
+    let result = repository
+        .save_analysis(second.id, &data, &flags, &analysis(), 1)
+        .await;
+    assert!(matches!(result, Err(AppError::Unavailable(_))));
+
+    assert_eq!(repository.get(second.id).await, Ok(second));
+    let history = repository.supplier_history(&data.supplier_tax_id).await;
+    assert_eq!(history.unwrap().version, 1);
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn only_one_of_two_saves_at_the_same_time_wins() {
+    let repository = repository().await;
+    let data = data();
+    // The first round has a new supplier, and the others an existing one.
+    for version in 0..4 {
+        let a = create(&repository, "a.pdf", now()).await.id;
+        let b = create(&repository, "b.pdf", now()).await.id;
+        let results = tokio::join!(
+            save(&repository, a, &data, version),
+            save(&repository, b, &data, version),
+        );
+        let (winner, loser) = match results {
+            (Ok(()), Err(AppError::Conflict)) => (a, b),
+            (Err(AppError::Conflict), Ok(())) => (b, a),
+            other => panic!("one must win: {other:?}"),
+        };
+        let status = async |id| repository.get(id).await.unwrap().status;
+        assert_eq!(status(winner).await, InvoiceStatus::InReview);
+        assert_eq!(status(loser).await, InvoiceStatus::Pending);
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn two_equal_invoices_at_the_same_time_give_one_duplicate() {
+    let repository = Arc::new(repository().await);
+    let storage = Arc::new(FakeStorage::default());
+    let process = ProcessInvoice {
+        repository: repository.clone(),
+        storage: storage.clone(),
+        reader: Arc::new(FakeReader::new(Ok(extracted()))),
+    };
+    let a = create(&repository, "a.pdf", now()).await.id;
+    let b = create(&repository, "b.pdf", now()).await.id;
+    storage.put(a, Vec::new());
+    storage.put(b, Vec::new());
+
+    // Each invoice also arrives twice.
+    let results = tokio::join!(
+        process.run(a),
+        process.run(b),
+        process.run(a),
+        process.run(b)
+    );
+    assert_eq!(results, (Ok(()), Ok(()), Ok(()), Ok(())));
+
+    let mut flags = repository.get(a).await.unwrap().flags;
+    flags.extend(repository.get(b).await.unwrap().flags);
+    assert!(matches!(flags[..], [Flag::Duplicate { .. }]), "{flags:?}");
 }

@@ -67,19 +67,52 @@ impl InvoiceRepository for DsqlRepository {
         load(&self.pool, query).await.map_err(unavailable)
     }
 
-    async fn supplier_history(&self, _: &SupplierTaxId) -> Result<SupplierHistory, AppError> {
-        Err(not_ready())
+    async fn supplier_history(&self, tax_id: &SupplierTaxId) -> Result<SupplierHistory, AppError> {
+        load_history(&self.pool, tax_id).await.map_err(unavailable)
     }
 
     async fn save_analysis(
         &self,
-        _: InvoiceId,
-        _: &InvoiceData,
-        _: &[Flag],
-        _: &AnalysisInfo,
-        _: i64,
+        id: InvoiceId,
+        data: &InvoiceData,
+        flags: &[Flag],
+        analysis: &AnalysisInfo,
+        history_version: i64,
     ) -> Result<(), AppError> {
-        Err(not_ready())
+        // Without a commit, dropping the transaction undoes everything.
+        let mut transaction = self.pool.begin().await.map_err(save_error)?;
+        expect_status(&mut transaction, id, InvoiceStatus::Pending).await?;
+        raise_version(&mut transaction, &data.supplier_tax_id, history_version).await?;
+        sqlx::query(
+            "UPDATE invoices SET status = 'in_review', supplier_id = $2, supplier_name = $3,
+                supplier_tax_id = $4, invoice_number = $5, issue_date = $6,
+                total_minor_units = $7, currency = $8, bank_account = $9, model = $10,
+                prompt_version = $11, input_tokens = $12, output_tokens = $13,
+                times_median = $14, min_approved_invoices = $15
+            WHERE id = $1",
+        )
+        .bind(id.0)
+        .bind(data.supplier_tax_id.clean())
+        .bind(&data.supplier_name)
+        .bind(data.supplier_tax_id.original())
+        .bind(data.invoice_number.original())
+        .bind(data.issue_date)
+        .bind(data.total.minor_units)
+        .bind(data.total.currency.as_str())
+        .bind(data.bank_account.as_ref().map(|account| account.original()))
+        .bind(&analysis.read.model)
+        .bind(&analysis.read.prompt_version)
+        .bind(i64::from(analysis.read.input_tokens))
+        .bind(i64::from(analysis.read.output_tokens))
+        .bind(i64::from(analysis.limits.times_median))
+        .bind(i64::from(analysis.limits.min_approved_invoices))
+        .execute(&mut *transaction)
+        .await
+        .map_err(save_error)?;
+        insert_flags(&mut transaction, id, flags)
+            .await
+            .map_err(save_error)?;
+        transaction.commit().await.map_err(save_error)
     }
 
     async fn save_correction(
@@ -140,6 +173,123 @@ async fn by_invoice<T>(
             .push(read(&row)?);
     }
     Ok(found)
+}
+
+/// One transaction reads both parts, so the version matches the invoices.
+async fn load_history(
+    pool: &PgPool,
+    tax_id: &SupplierTaxId,
+) -> Result<SupplierHistory, sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    let version = sqlx::query_scalar("SELECT version FROM suppliers WHERE tax_id = $1")
+        .bind(tax_id.clean())
+        .fetch_optional(&mut *transaction)
+        .await?;
+    let mut query = QueryBuilder::new(SELECT_INVOICES);
+    query
+        .push(" WHERE i.supplier_id = ")
+        .push_bind(tax_id.clean())
+        .push(" ORDER BY i.created_at");
+    let found = query.build().fetch_all(&mut *transaction).await?;
+    transaction.commit().await?;
+    Ok(SupplierHistory {
+        version: version.unwrap_or(0),
+        invoices: found
+            .iter()
+            .map(rows::past_invoice)
+            .collect::<Result<_, _>>()?,
+    })
+}
+
+/// If another transaction changes the status later, our commit fails, because
+/// both change the same row.
+async fn expect_status(
+    connection: &mut PgConnection,
+    id: InvoiceId,
+    expected: InvoiceStatus,
+) -> Result<(), AppError> {
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM invoices WHERE id = $1")
+        .bind(id.0)
+        .fetch_optional(connection)
+        .await
+        .map_err(save_error)?;
+    match status {
+        None => Err(AppError::NotFound),
+        Some(status) if status == rows::status_text(expected) => Ok(()),
+        Some(_) => Err(AppError::WrongStatus),
+    }
+}
+
+/// Raises the version of a supplier only if it is still the expected one. This
+/// is what makes two invoices of a supplier collide. Version 0 is a new
+/// supplier.
+async fn raise_version(
+    connection: &mut PgConnection,
+    tax_id: &SupplierTaxId,
+    expected: i64,
+) -> Result<(), AppError> {
+    let query = if expected == 0 {
+        sqlx::query("INSERT INTO suppliers VALUES ($1, 1) ON CONFLICT DO NOTHING")
+            .bind(tax_id.clean())
+    } else {
+        sqlx::query("UPDATE suppliers SET version = version + 1 WHERE tax_id = $1 AND version = $2")
+            .bind(tax_id.clean())
+            .bind(expected)
+    };
+    let result = query.execute(connection).await.map_err(save_error)?;
+    match result.rows_affected() {
+        0 => Err(AppError::Conflict),
+        _ => Ok(()),
+    }
+}
+
+async fn insert_flags(
+    connection: &mut PgConnection,
+    id: InvoiceId,
+    flags: &[Flag],
+) -> Result<(), sqlx::Error> {
+    for (position, flag) in (0_i64..).zip(flags) {
+        let query = match flag {
+            Flag::Duplicate {
+                matching_invoice,
+                reason,
+            } => sqlx::query(
+                "INSERT INTO flags (invoice_id, position, kind, matching_invoice_id, duplicate_reason)
+                VALUES ($1, $2, 'duplicate', $3, $4)",
+            )
+            .bind(id.0)
+            .bind(position)
+            .bind(matching_invoice.0)
+            .bind(rows::reason_text(*reason)),
+            Flag::BankAccountChange { previous_account } => sqlx::query(
+                "INSERT INTO flags (invoice_id, position, kind, previous_account)
+                VALUES ($1, $2, 'bank_account_change', $3)",
+            )
+            .bind(id.0)
+            .bind(position)
+            .bind(previous_account.original()),
+            Flag::UnusualAmount { median } => sqlx::query(
+                "INSERT INTO flags (invoice_id, position, kind, median_minor_units, median_currency)
+                VALUES ($1, $2, 'unusual_amount', $3, $4)",
+            )
+            .bind(id.0)
+            .bind(position)
+            .bind(median.minor_units)
+            .bind(median.currency.as_str()),
+        };
+        query.execute(&mut *connection).await?;
+    }
+    Ok(())
+}
+
+/// DSQL answers 40001 when another transaction changed the same rows first.
+fn save_error(error: sqlx::Error) -> AppError {
+    let code = error.as_database_error().and_then(|error| error.code());
+    if code.as_deref() == Some("40001") {
+        AppError::Conflict
+    } else {
+        unavailable(error)
+    }
 }
 
 fn unavailable(error: sqlx::Error) -> AppError {
