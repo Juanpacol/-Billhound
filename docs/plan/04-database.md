@@ -52,7 +52,7 @@ AB#286: Save and list invoices in DSQL
 
 Implement connect, create, get and list. Pass every value as a query parameter and never build SQL from text.
 
-Step 4: Save invoice analysis safely
+AB#287: Save invoice analysis safely
 
 Implement supplier_history and save_analysis. Read the version and the past invoices in the same transaction, so they match.
 

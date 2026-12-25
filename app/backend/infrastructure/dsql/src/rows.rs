@@ -5,7 +5,7 @@ use std::error::Error;
 use billhound_domain::{
     AnalysisInfo, BankAccount, Correction, Currency, Decision, DuplicateReason, FailureReason,
     Flag, FraudLimits, Invoice, InvoiceData, InvoiceId, InvoiceNumber, InvoiceStatus, Money,
-    Outcome, ReadInfo, SupplierTaxId,
+    Outcome, PastInvoice, ReadInfo, SupplierTaxId,
 };
 use sqlx::{Row, postgres::PgRow};
 
@@ -28,6 +28,17 @@ pub fn invoice(row: &PgRow) -> Result<Invoice> {
             .map(failure)
             .transpose()?,
         decision: decision(row)?,
+    })
+}
+
+/// Expects the same row as `invoice`.
+pub fn past_invoice(row: &PgRow) -> Result<PastInvoice> {
+    let invoice = invoice(row)?;
+    Ok(PastInvoice {
+        id: invoice.id,
+        data: invoice.data.ok_or_else(|| unexpected("supplier_name"))?,
+        status: invoice.status,
+        decided_at: invoice.decision.map(|decision| decision.decided_at),
     })
 }
 
@@ -83,6 +94,13 @@ fn status(text: &str) -> Result<InvoiceStatus> {
         "rejected" => InvoiceStatus::Rejected,
         _ => return Err(unexpected("status")),
     })
+}
+
+pub fn reason_text(reason: DuplicateReason) -> &'static str {
+    match reason {
+        DuplicateReason::SameNumber => "same_number",
+        DuplicateReason::SameAmountAndDate => "same_amount_and_date",
+    }
 }
 
 fn failure(text: &str) -> Result<FailureReason> {

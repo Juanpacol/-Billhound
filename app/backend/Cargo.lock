@@ -707,6 +707,7 @@ dependencies = [
  "aurora-dsql-sqlx-connector",
  "billhound-application",
  "billhound-domain",
+ "billhound-fakes",
  "chrono",
  "sqlx",
  "tokio",
