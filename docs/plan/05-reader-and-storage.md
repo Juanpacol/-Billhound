@@ -50,7 +50,7 @@ Return the model name, the prompt version and the tokens in ReadInfo. Keep the p
 
 Return Unreadable when the answer has the wrong shape or the model says the file is not an invoice. Return Unavailable for timeouts, rate limits, login errors and server errors. Set a timeout of 60 seconds.
 
-Step 4: Store invoice PDFs in S3
+AB#291: Store invoice PDFs in S3
 
 Implement InvoiceStorage. The key is invoices/INVOICE_ID.pdf. Upload links accept only application/pdf. Upload and download links last five minutes.
 

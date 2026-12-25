@@ -60,6 +60,8 @@ Build the worker with cargo-lambda. Connect it to the queue, one message at a ti
 
 CDK holds only the name of the SSM parameter. A person saves the real key by hand as a SecureString, so it never appears in the code or in the build logs.
 
+The worker needs permission to list the bucket and not only to read it. Without it, S3 answers that access is denied when a file is missing, and the worker would try again for nothing.
+
 Process at most two invoices at a time, with the maximum concurrency setting of the queue connection. The rest wait in the queue, so a large batch cannot overload Muse Spark or raise the cost quickly.
 
 AB#258: Add login with Cognito
