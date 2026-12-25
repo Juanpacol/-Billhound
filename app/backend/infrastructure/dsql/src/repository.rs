@@ -5,7 +5,7 @@ use aurora_dsql_sqlx_connector::pool;
 use billhound_application::{AppError, ports::InvoiceRepository};
 use billhound_domain::{
     AnalysisInfo, Correction, Decision, FailureReason, Flag, FraudLimits, Invoice, InvoiceData,
-    InvoiceId, InvoiceStatus, SupplierHistory, SupplierTaxId,
+    InvoiceId, InvoiceStatus, Outcome, SupplierHistory, SupplierTaxId,
 };
 use sqlx::{PgConnection, PgPool, Postgres, QueryBuilder, Row, postgres::PgRow};
 use uuid::Uuid;
@@ -16,6 +16,10 @@ const SELECT_INVOICES: &str = "
     SELECT i.*, d.outcome, d.analyst, d.note, d.decided_at
     FROM invoices i
     LEFT JOIN decisions d ON d.invoice_id = i.id";
+
+/// A decision or a failure does not depend on the history, so after a conflict
+/// the repository can try again by itself.
+const MAX_REPEATS: u32 = 3;
 
 pub struct DsqlRepository {
     pool: PgPool,
@@ -143,13 +147,74 @@ impl InvoiceRepository for DsqlRepository {
         transaction.commit().await.map_err(save_error)
     }
 
-    async fn mark_failed(&self, _: InvoiceId, _: FailureReason) -> Result<(), AppError> {
-        Err(not_ready())
+    async fn mark_failed(&self, id: InvoiceId, reason: FailureReason) -> Result<(), AppError> {
+        let mut repeats = 0;
+        loop {
+            match try_mark_failed(&self.pool, id, reason).await {
+                Err(AppError::Conflict) if repeats < MAX_REPEATS => repeats += 1,
+                result => return result,
+            }
+        }
     }
 
-    async fn save_decision(&self, _: InvoiceId, _: &Decision) -> Result<(), AppError> {
-        Err(not_ready())
+    async fn save_decision(&self, id: InvoiceId, decision: &Decision) -> Result<(), AppError> {
+        let mut repeats = 0;
+        loop {
+            match try_save_decision(&self.pool, id, decision).await {
+                Err(AppError::Conflict) if repeats < MAX_REPEATS => repeats += 1,
+                result => return result,
+            }
+        }
     }
+}
+
+async fn try_mark_failed(
+    pool: &PgPool,
+    id: InvoiceId,
+    reason: FailureReason,
+) -> Result<(), AppError> {
+    let mut transaction = pool.begin().await.map_err(save_error)?;
+    expect_status(&mut transaction, id, InvoiceStatus::Pending).await?;
+    sqlx::query("UPDATE invoices SET status = 'failed', failure = $2 WHERE id = $1")
+        .bind(id.0)
+        .bind(rows::failure_text(reason))
+        .execute(&mut *transaction)
+        .await
+        .map_err(save_error)?;
+    transaction.commit().await.map_err(save_error)
+}
+
+async fn try_save_decision(
+    pool: &PgPool,
+    id: InvoiceId,
+    decision: &Decision,
+) -> Result<(), AppError> {
+    let status = rows::status_text(match decision.outcome {
+        Outcome::Approved => InvoiceStatus::Approved,
+        Outcome::Rejected => InvoiceStatus::Rejected,
+    });
+    let mut transaction = pool.begin().await.map_err(save_error)?;
+    expect_status(&mut transaction, id, InvoiceStatus::InReview).await?;
+    sqlx::query("UPDATE invoices SET status = $2 WHERE id = $1")
+        .bind(id.0)
+        .bind(status)
+        .execute(&mut *transaction)
+        .await
+        .map_err(save_error)?;
+    // An outcome has the same text as its status.
+    sqlx::query(
+        "INSERT INTO decisions (invoice_id, outcome, analyst, note, decided_at)
+        VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(id.0)
+    .bind(status)
+    .bind(&decision.analyst)
+    .bind(&decision.note)
+    .bind(decision.decided_at)
+    .execute(&mut *transaction)
+    .await
+    .map_err(save_error)?;
+    transaction.commit().await.map_err(save_error)
 }
 
 /// Runs a query that starts with `SELECT_INVOICES` and adds the flags and the
@@ -398,9 +463,4 @@ fn save_error(error: sqlx::Error) -> AppError {
 
 fn unavailable(error: sqlx::Error) -> AppError {
     AppError::Unavailable(error.to_string())
-}
-
-/// The next steps of block 4 replace this.
-fn not_ready() -> AppError {
-    AppError::Unavailable("this part of the DSQL repository is not ready".into())
 }

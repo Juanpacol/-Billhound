@@ -103,6 +103,13 @@ pub fn reason_text(reason: DuplicateReason) -> &'static str {
     }
 }
 
+pub fn failure_text(reason: FailureReason) -> &'static str {
+    match reason {
+        FailureReason::Unreadable => "unreadable",
+        FailureReason::InvalidData => "invalid_data",
+    }
+}
+
 fn failure(text: &str) -> Result<FailureReason> {
     Ok(match text {
         "unreadable" => FailureReason::Unreadable,

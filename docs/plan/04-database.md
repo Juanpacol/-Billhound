@@ -66,7 +66,7 @@ Implement save_correction. In one transaction, check that the invoice is InRevie
 
 If the tax ID changed, the invoice moves to another supplier. Raise the version of both suppliers, and create the new one if it does not exist. On 40001, return Conflict.
 
-Step 6: Save decisions and failures
+AB#289: Save decisions and failures
 
 Implement save_decision and mark_failed. The status change and the decision row go in the same transaction. On 40001, try again up to three times, then return Conflict.
 
