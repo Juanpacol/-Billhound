@@ -58,7 +58,7 @@ First compare the values the analyst saw with the current ones, and return 409 w
 
 The analyst comes from the login, as in a decision. Only an InReview invoice accepts a correction. The model is not called again.
 
-Step 7: Connect the API to real services
+AB#292: Connect the API to real services
 
 Without BILLHOUND_FAKES, run the same router on Lambda through lambda_http. In main.rs, build DsqlRepository and S3Storage from the settings in block 1. Create them once at startup. The API never needs the Muse Spark key.
 
