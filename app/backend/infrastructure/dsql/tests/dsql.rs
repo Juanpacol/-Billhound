@@ -5,8 +5,9 @@ use std::{env, sync::Arc};
 
 use billhound_application::{AppError, ports::InvoiceRepository, process_invoice::ProcessInvoice};
 use billhound_domain::{
-    AnalysisInfo, BankAccount, DuplicateReason, ExtractedInvoice, FailureReason, Flag, FraudLimits,
-    Invoice, InvoiceData, InvoiceId, InvoiceStatus, Outcome, ReadInfo, SupplierHistory,
+    AnalysisInfo, BankAccount, Correction, DuplicateReason, ExtractedInvoice, FailureReason, Flag,
+    FraudLimits, Invoice, InvoiceData, InvoiceId, InvoiceStatus, Outcome, ReadInfo,
+    SupplierHistory, SupplierTaxId,
 };
 use billhound_dsql::{DsqlRepository, migrate};
 use billhound_fakes::{FakeReader, FakeStorage};
@@ -325,4 +326,156 @@ async fn two_equal_invoices_at_the_same_time_give_one_duplicate() {
     let mut flags = repository.get(a).await.unwrap().flags;
     flags.extend(repository.get(b).await.unwrap().flags);
     assert!(matches!(flags[..], [Flag::Duplicate { .. }]), "{flags:?}");
+}
+
+/// An invoice in review, which is the first one of its supplier.
+async fn in_review(repository: &DsqlRepository, data: &InvoiceData) -> Invoice {
+    let id = create(repository, "a.pdf", now()).await.id;
+    let flags = [Flag::UnusualAmount {
+        median: data.total.clone(),
+    }];
+    repository
+        .save_analysis(id, data, &flags, &analysis(), 0)
+        .await
+        .unwrap();
+    repository.get(id).await.unwrap()
+}
+
+fn correction(before: &InvoiceData, after: &InvoiceData) -> Correction {
+    Correction {
+        before: before.clone(),
+        after: after.clone(),
+        analyst: "ana".into(),
+        corrected_at: now(),
+    }
+}
+
+async fn correct(
+    repository: &DsqlRepository,
+    id: InvoiceId,
+    correction: &Correction,
+    version: i64,
+) -> Result<(), AppError> {
+    repository
+        .save_correction(id, correction, &[], FraudLimits::default(), version)
+        .await
+}
+
+async fn version(repository: &DsqlRepository, data: &InvoiceData) -> i64 {
+    let history = repository.supplier_history(&data.supplier_tax_id).await;
+    history.unwrap().version
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn a_correction_replaces_the_data_and_keeps_the_old_one() {
+    let repository = repository().await;
+    let first = data();
+    let mut expected = in_review(&repository, &first).await;
+
+    let mut second = first.clone();
+    second.total.minor_units = 5;
+    second.bank_account = None;
+    let limits = FraudLimits {
+        times_median: 4,
+        min_approved_invoices: 6,
+    };
+    let flags = vec![Flag::BankAccountChange {
+        previous_account: BankAccount::new("ES 00").unwrap(),
+    }];
+    let change = correction(&first, &second);
+    let saved = repository
+        .save_correction(expected.id, &change, &flags, limits, 1)
+        .await;
+    assert_eq!(saved, Ok(()));
+
+    let back = correction(&second, &first);
+    expected.corrections = vec![change];
+    expected.data = Some(second);
+    expected.flags = flags;
+    expected.analysis.as_mut().unwrap().limits = limits;
+    assert_eq!(repository.get(expected.id).await, Ok(expected.clone()));
+
+    assert_eq!(correct(&repository, expected.id, &back, 2).await, Ok(()));
+    expected.corrections.push(back);
+    let invoice = repository.get(expected.id).await.unwrap();
+    assert_eq!(invoice.corrections, expected.corrections);
+    assert_eq!(invoice.data, Some(first.clone()));
+    assert_eq!(invoice.flags, []);
+    assert_eq!(version(&repository, &first).await, 3);
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn a_correction_can_move_an_invoice_to_another_supplier() {
+    let repository = repository().await;
+    let old = data();
+    let invoice = in_review(&repository, &old).await;
+    let mut new = old.clone();
+    new.supplier_tax_id = SupplierTaxId::new(&format!("y-{}", InvoiceId::random())).unwrap();
+
+    let change = correction(&old, &new);
+    assert_eq!(correct(&repository, invoice.id, &change, 0).await, Ok(()));
+
+    let history = repository.supplier_history(&old.supplier_tax_id).await;
+    let history = history.unwrap();
+    assert_eq!((history.version, history.invoices.len()), (2, 0));
+    let history = repository.supplier_history(&new.supplier_tax_id).await;
+    let history = history.unwrap();
+    assert_eq!((history.version, history.invoices[0].id), (1, invoice.id));
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn a_correction_that_fails_changes_nothing() {
+    let repository = repository().await;
+    let first = data();
+    let invoice = in_review(&repository, &first).await;
+    let mut second = first.clone();
+    second.total.minor_units = 5;
+
+    let change = correction(&first, &second);
+    for old_version in [0, 5] {
+        let result = correct(&repository, invoice.id, &change, old_version).await;
+        assert_eq!(result, Err(AppError::Conflict), "version {old_version}");
+    }
+    let old_view = correction(&second, &first);
+    let result = correct(&repository, invoice.id, &old_view, 1).await;
+    assert_eq!(result, Err(AppError::Conflict));
+
+    let pending = create(&repository, "b.pdf", now()).await.id;
+    let result = correct(&repository, pending, &change, 1).await;
+    assert_eq!(result, Err(AppError::WrongStatus));
+    let result = correct(&repository, InvoiceId::random(), &change, 1).await;
+    assert_eq!(result, Err(AppError::NotFound));
+
+    assert_eq!(repository.get(invoice.id).await, Ok(invoice));
+    assert_eq!(version(&repository, &first).await, 1);
+}
+
+#[tokio::test]
+#[ignore = "needs a DSQL cluster"]
+async fn only_one_of_two_corrections_at_the_same_time_wins() {
+    let repository = repository().await;
+    let first = data();
+    let id = in_review(&repository, &first).await.id;
+    let mut second = first.clone();
+    second.total.minor_units = 5;
+    // Another supplier, so the two corrections raise different versions.
+    let mut third = first.clone();
+    third.supplier_tax_id = SupplierTaxId::new(&format!("z-{}", InvoiceId::random())).unwrap();
+
+    let changes = [correction(&first, &second), correction(&first, &third)];
+    let results = tokio::join!(
+        correct(&repository, id, &changes[0], 1),
+        correct(&repository, id, &changes[1], 0),
+    );
+    let winner = match results {
+        (Ok(()), Err(AppError::Conflict)) => second,
+        (Err(AppError::Conflict), Ok(())) => third,
+        other => panic!("one must win: {other:?}"),
+    };
+    let invoice = repository.get(id).await.unwrap();
+    assert_eq!(invoice.data, Some(winner));
+    assert_eq!(invoice.corrections.len(), 1);
 }

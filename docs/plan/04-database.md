@@ -60,7 +60,7 @@ Saving is one transaction: raise the supplier version if it is still the one giv
 
 For a new supplier, insert the row with version 1. If it already exists, or the commit fails with 40001, return Conflict. If the invoice is not Pending, return WrongStatus.
 
-Step 5: Save field corrections
+AB#288: Save field corrections
 
 Implement save_correction. In one transaction, check that the invoice is InReview, raise the supplier version, update the data and limits, replace the flags and add the correction row.
 

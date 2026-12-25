@@ -83,29 +83,19 @@ impl InvoiceRepository for DsqlRepository {
         let mut transaction = self.pool.begin().await.map_err(save_error)?;
         expect_status(&mut transaction, id, InvoiceStatus::Pending).await?;
         raise_version(&mut transaction, &data.supplier_tax_id, history_version).await?;
+        update_data(&mut transaction, id, data, analysis.limits)
+            .await
+            .map_err(save_error)?;
         sqlx::query(
-            "UPDATE invoices SET status = 'in_review', supplier_id = $2, supplier_name = $3,
-                supplier_tax_id = $4, invoice_number = $5, issue_date = $6,
-                total_minor_units = $7, currency = $8, bank_account = $9, model = $10,
-                prompt_version = $11, input_tokens = $12, output_tokens = $13,
-                times_median = $14, min_approved_invoices = $15
+            "UPDATE invoices SET status = 'in_review', model = $2, prompt_version = $3,
+                input_tokens = $4, output_tokens = $5
             WHERE id = $1",
         )
         .bind(id.0)
-        .bind(data.supplier_tax_id.clean())
-        .bind(&data.supplier_name)
-        .bind(data.supplier_tax_id.original())
-        .bind(data.invoice_number.original())
-        .bind(data.issue_date)
-        .bind(data.total.minor_units)
-        .bind(data.total.currency.as_str())
-        .bind(data.bank_account.as_ref().map(|account| account.original()))
         .bind(&analysis.read.model)
         .bind(&analysis.read.prompt_version)
         .bind(i64::from(analysis.read.input_tokens))
         .bind(i64::from(analysis.read.output_tokens))
-        .bind(i64::from(analysis.limits.times_median))
-        .bind(i64::from(analysis.limits.min_approved_invoices))
         .execute(&mut *transaction)
         .await
         .map_err(save_error)?;
@@ -117,13 +107,40 @@ impl InvoiceRepository for DsqlRepository {
 
     async fn save_correction(
         &self,
-        _: InvoiceId,
-        _: &Correction,
-        _: &[Flag],
-        _: FraudLimits,
-        _: i64,
+        id: InvoiceId,
+        correction: &Correction,
+        flags: &[Flag],
+        limits: FraudLimits,
+        history_version: i64,
     ) -> Result<(), AppError> {
-        Err(not_ready())
+        let Correction { before, after, .. } = correction;
+        let mut transaction = self.pool.begin().await.map_err(save_error)?;
+        expect_status(&mut transaction, id, InvoiceStatus::InReview).await?;
+        expect_data(&mut transaction, id, before).await?;
+        raise_version(&mut transaction, &after.supplier_tax_id, history_version).await?;
+        if before.supplier_tax_id != after.supplier_tax_id {
+            // The old supplier loses an invoice, so its history changes too.
+            sqlx::query("UPDATE suppliers SET version = version + 1 WHERE tax_id = $1")
+                .bind(before.supplier_tax_id.clean())
+                .execute(&mut *transaction)
+                .await
+                .map_err(save_error)?;
+        }
+        update_data(&mut transaction, id, after, limits)
+            .await
+            .map_err(save_error)?;
+        sqlx::query("DELETE FROM flags WHERE invoice_id = $1")
+            .bind(id.0)
+            .execute(&mut *transaction)
+            .await
+            .map_err(save_error)?;
+        insert_flags(&mut transaction, id, flags)
+            .await
+            .map_err(save_error)?;
+        insert_correction(&mut transaction, id, correction)
+            .await
+            .map_err(save_error)?;
+        transaction.commit().await.map_err(save_error)
     }
 
     async fn mark_failed(&self, _: InvoiceId, _: FailureReason) -> Result<(), AppError> {
@@ -218,6 +235,93 @@ async fn expect_status(
         Some(status) if status == rows::status_text(expected) => Ok(()),
         Some(_) => Err(AppError::WrongStatus),
     }
+}
+
+/// Returns `Conflict` if the invoice no longer has this data.
+async fn expect_data(
+    connection: &mut PgConnection,
+    id: InvoiceId,
+    expected: &InvoiceData,
+) -> Result<(), AppError> {
+    let row = sqlx::query("SELECT * FROM invoices WHERE id = $1")
+        .bind(id.0)
+        .fetch_one(connection)
+        .await
+        .map_err(save_error)?;
+    match rows::data(&row, "").map_err(save_error)? {
+        Some(current) if current == *expected => Ok(()),
+        _ => Err(AppError::Conflict),
+    }
+}
+
+async fn update_data(
+    connection: &mut PgConnection,
+    id: InvoiceId,
+    data: &InvoiceData,
+    limits: FraudLimits,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE invoices SET supplier_id = $2, supplier_name = $3, supplier_tax_id = $4,
+            invoice_number = $5, issue_date = $6, total_minor_units = $7, currency = $8,
+            bank_account = $9, times_median = $10, min_approved_invoices = $11
+        WHERE id = $1",
+    )
+    .bind(id.0)
+    .bind(data.supplier_tax_id.clean())
+    .bind(&data.supplier_name)
+    .bind(data.supplier_tax_id.original())
+    .bind(data.invoice_number.original())
+    .bind(data.issue_date)
+    .bind(data.total.minor_units)
+    .bind(data.total.currency.as_str())
+    .bind(data.bank_account.as_ref().map(|account| account.original()))
+    .bind(i64::from(limits.times_median))
+    .bind(i64::from(limits.min_approved_invoices))
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+async fn insert_correction(
+    connection: &mut PgConnection,
+    id: InvoiceId,
+    correction: &Correction,
+) -> Result<(), sqlx::Error> {
+    let mut query = QueryBuilder::new(
+        "INSERT INTO corrections (invoice_id, position, analyst, corrected_at,
+            before_supplier_name, before_supplier_tax_id, before_invoice_number,
+            before_issue_date, before_total_minor_units, before_currency, before_bank_account,
+            after_supplier_name, after_supplier_tax_id, after_invoice_number,
+            after_issue_date, after_total_minor_units, after_currency, after_bank_account)
+        VALUES (",
+    );
+    query
+        .push_bind(id.0)
+        .push(", (SELECT count(*) FROM corrections WHERE invoice_id = ")
+        .push_bind(id.0)
+        .push("), ")
+        .push_bind(&correction.analyst)
+        .push(", ")
+        .push_bind(correction.corrected_at);
+    for data in [&correction.before, &correction.after] {
+        query
+            .push(", ")
+            .push_bind(&data.supplier_name)
+            .push(", ")
+            .push_bind(data.supplier_tax_id.original())
+            .push(", ")
+            .push_bind(data.invoice_number.original())
+            .push(", ")
+            .push_bind(data.issue_date)
+            .push(", ")
+            .push_bind(data.total.minor_units)
+            .push(", ")
+            .push_bind(data.total.currency.as_str())
+            .push(", ")
+            .push_bind(data.bank_account.as_ref().map(|account| account.original()));
+    }
+    query.push(")").build().execute(connection).await?;
+    Ok(())
 }
 
 /// Raises the version of a supplier only if it is still the expected one. This

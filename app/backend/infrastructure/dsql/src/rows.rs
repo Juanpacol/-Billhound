@@ -113,7 +113,7 @@ fn failure(text: &str) -> Result<FailureReason> {
 
 /// The invoice data has the same columns in two tables, with or without a
 /// prefix. Returns `None` if the invoice has no data yet.
-fn data(row: &PgRow, prefix: &str) -> Result<Option<InvoiceData>> {
+pub fn data(row: &PgRow, prefix: &str) -> Result<Option<InvoiceData>> {
     let column = |name: &str| format!("{prefix}{name}");
     let Some(supplier_name) = row.try_get(column("supplier_name").as_str())? else {
         return Ok(None);
