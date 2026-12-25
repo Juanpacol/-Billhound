@@ -29,7 +29,10 @@ impl DsqlRepository {
     /// Logs in with the AWS credentials of the environment and renews the
     /// login by itself. Create it once for the whole program.
     pub async fn connect(endpoint: &str) -> Result<Self, AppError> {
-        let pool = pool::connect(&crate::url(endpoint))
+        // Lambda pauses the program between requests, and the task that renews
+        // the login pauses too. One hour is longer than a usual pause.
+        let url = format!("{}?tokenDurationSecs=3600", crate::url(endpoint));
+        let pool = pool::connect(&url)
             .await
             .map_err(|error| AppError::Unavailable(error.to_string()))?;
         Ok(Self { pool })

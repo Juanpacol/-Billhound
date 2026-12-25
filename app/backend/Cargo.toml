@@ -22,3 +22,5 @@ billhound-domain = { path = "domain" }
 billhound-application = { path = "application" }
 billhound-contracts = { path = "contracts" }
 billhound-fakes = { path = "infrastructure/fakes" }
+billhound-dsql = { path = "infrastructure/dsql" }
+billhound-s3 = { path = "infrastructure/s3" }
