@@ -20,9 +20,9 @@ MuseSparkReader::connect(key_param) for block 2. S3Storage::connect(bucket) for 
 
 Steps
 
-Step 1: Add synthetic invoice fixtures
+AB#290: Add synthetic invoice fixtures
 
-Do this on day one. Write simple HTML invoices, print them to PDF and commit both. Next to each PDF, put a JSON file with the expected values, the expected status and the expected flags.
+Do this on day one. Write simple HTML invoices, print them to PDF with scripts/print-fixtures.sh and commit both. Next to each PDF, put a JSON file with the expected values, the expected status and the expected flags.
 
 Make about twelve, half in Spanish and half in English, with different layouts, date styles and number styles. Include 1.234,56 and 1,234.56. Invent every name, tax ID and account.
 

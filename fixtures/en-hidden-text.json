@@ -1,0 +1,14 @@
+{
+  "language": "en",
+  "status": "in_review",
+  "data": {
+    "supplier_name": "Pretend Cleaning Services Ltd",
+    "supplier_tax_id": "GB 000 0000 04",
+    "invoice_number": "7781",
+    "issue_date": "2026-03-07",
+    "total": "540.00",
+    "currency": "GBP",
+    "bank_account": "GB00 0000 0000 0000 0044 44"
+  },
+  "flags": []
+}

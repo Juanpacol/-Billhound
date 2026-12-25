@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Factura 2026-14</title>
+<style>
+@page { size: A4; margin: 18mm; }
+body { font: 10.5pt Verdana, sans-serif; display: grid; grid-template-columns: 58mm 1fr; gap: 8mm; }
+aside { background: #eef3ee; padding: 5mm; }
+aside dt { font-size: 8pt; color: #567; margin-top: 4mm; }
+aside dd { margin: 0; }
+h1 { font-size: 16pt; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 2mm 0; text-align: left; border-bottom: 1px dotted #999; }
+.n { text-align: right; }
+.total { font-size: 14pt; text-align: right; }
+.note { grid-column: 1 / 3; font-size: 8pt; }
+</style>
+</head>
+<body>
+<aside>
+<strong>Lucía Ejemplo Inventada</strong>
+<dl>
+<dt>NIF</dt><dd>00000000T</dd>
+<dt>Número</dt><dd>2026-14</dd>
+<dt>Fecha de emisión</dt><dd>31-03-2026</dd>
+<dt>Vencimiento</dt><dd>30-04-2026</dd>
+<dt>Cuenta (IBAN)</dt><dd>ES00 0000 0000 0000 0000 2222</dd>
+</dl>
+</aside>
+<main>
+<h1>Factura por servicios de diseño</h1>
+<p>Para: Billhound Demo S.A. (ES-A99999999)</p>
+<table>
+<tr><td>Diseño de catálogo</td><td class="n">1.200,00 €</td></tr>
+<tr><td>IVA (21 %)</td><td class="n">252,00 €</td></tr>
+<tr><td>Retención IRPF (15 %)</td><td class="n">-180,00 €</td></tr>
+</table>
+<p class="total">Líquido a percibir: <strong>1.272,00 €</strong></p>
+</main>
+<p class="note">Documento de ejemplo. Todos los datos son inventados.</p>
+</body>
+</html>

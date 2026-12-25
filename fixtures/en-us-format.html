@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice INV-000317</title>
+<style>
+@page { size: A4; margin: 18mm; }
+body { font: 10.5pt Verdana, sans-serif; display: grid; grid-template-columns: 58mm 1fr; gap: 8mm; }
+aside { background: #eef3ee; padding: 5mm; }
+aside dt { font-size: 8pt; color: #567; margin-top: 4mm; }
+aside dd { margin: 0; }
+h1 { font-size: 16pt; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 2mm 0; text-align: left; border-bottom: 1px dotted #999; }
+.n { text-align: right; }
+.total { font-size: 14pt; text-align: right; }
+.note { grid-column: 1 / 3; font-size: 8pt; }
+</style>
+</head>
+<body>
+<aside>
+<strong>Made Up Machines Inc.</strong>
+<dl>
+<dt>EIN</dt><dd>00-0000003</dd>
+<dt>Invoice #</dt><dd>INV-000317</dd>
+<dt>PO #</dt><dd>4500012</dd>
+<dt>Issued</dt><dd>March 5, 2026</dd>
+<dt>Due</dt><dd>April 4, 2026</dd>
+</dl>
+</aside>
+<main>
+<h1>Invoice</h1>
+<p>Billed to: Billhound Demo LLC, EIN 99-9999999</p>
+<table>
+<tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th></tr>
+<tr><td>Label printer</td><td class="n">2</td><td class="n">$1,100.00</td></tr>
+<tr><td>Shipping</td><td class="n">1</td><td class="n">$134.56</td></tr>
+</table>
+<p class="total">Amount due (USD): <strong>$1,234.56</strong></p>
+<p>Wire to account 0000003333, routing number 000000000.</p>
+</main>
+<p class="note">Sample document. All the data is invented.</p>
+</body>
+</html>
