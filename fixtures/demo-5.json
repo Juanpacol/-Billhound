@@ -1,0 +1,14 @@
+{
+  "language": "es",
+  "status": "in_review",
+  "data": {
+    "supplier_name": "Suministros Puente Imaginario S.L.",
+    "supplier_tax_id": "ES-B00000000",
+    "invoice_number": "P-2026-005",
+    "issue_date": "2026-05-15",
+    "total": "266.20",
+    "currency": "EUR",
+    "bank_account": "ES00 0000 0000 0000 0000 1111"
+  },
+  "flags": []
+}

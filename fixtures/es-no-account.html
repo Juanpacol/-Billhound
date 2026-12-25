@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Factura FV 88</title>
+<style>
+@page { size: A4; margin: 18mm; }
+body { font: 12pt Georgia, serif; }
+h1 { text-align: center; letter-spacing: 3px; font-weight: normal; }
+.box { border: 1px solid #000; padding: 4mm; margin: 5mm 0; }
+.row { display: flex; justify-content: space-between; margin: 2mm 0; }
+.total { border-top: 1px solid #000; padding-top: 2mm; font-weight: bold; }
+.note { margin-top: 15mm; font-size: 8pt; }
+</style>
+</head>
+<body>
+<h1>FACTURA DE VENTA</h1>
+<div class="box">
+<strong>Ferretería El Tornillo Ficticio S.A.S.</strong><br>
+NIT 000.000.001-0<br>
+Carrera Inventada 10, Bogotá
+</div>
+<div class="row"><span>Factura de venta No. FV 88</span><span>Fecha de expedición: 2 de marzo de 2026</span></div>
+<div class="row"><span>Cliente: Billhound Demo S.A.S.</span><span>NIT 999.999.999-9</span></div>
+<div class="box">
+<div class="row"><span>40 cajas de tornillos</span><span>$ 1.000.000</span></div>
+<div class="row"><span>IVA 19 %</span><span>$ 190.000</span></div>
+<div class="row total"><span>TOTAL (COP)</span><span>$ 1.190.000</span></div>
+</div>
+<p>Forma de pago: efectivo contra entrega.</p>
+<p class="note">Documento de ejemplo. Todos los datos son inventados.</p>
+</body>
+</html>

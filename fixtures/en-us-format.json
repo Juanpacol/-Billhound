@@ -1,0 +1,14 @@
+{
+  "language": "en",
+  "status": "in_review",
+  "data": {
+    "supplier_name": "Made Up Machines Inc.",
+    "supplier_tax_id": "00-0000003",
+    "invoice_number": "INV-000317",
+    "issue_date": "2026-03-05",
+    "total": "1234.56",
+    "currency": "USD",
+    "bank_account": "0000003333"
+  },
+  "flags": []
+}

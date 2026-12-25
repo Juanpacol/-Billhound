@@ -729,6 +729,12 @@ dependencies = [
 [[package]]
 name = "billhound-muse-spark"
 version = "0.1.0"
+dependencies = [
+ "billhound-domain",
+ "chrono",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "billhound-s3"

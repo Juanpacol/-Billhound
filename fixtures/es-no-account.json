@@ -1,0 +1,14 @@
+{
+  "language": "es",
+  "status": "in_review",
+  "data": {
+    "supplier_name": "Ferretería El Tornillo Ficticio S.A.S.",
+    "supplier_tax_id": "000.000.001-0",
+    "invoice_number": "FV 88",
+    "issue_date": "2026-03-02",
+    "total": "1190000",
+    "currency": "COP",
+    "bank_account": null
+  },
+  "flags": []
+}

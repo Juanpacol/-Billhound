@@ -1,0 +1,14 @@
+{
+  "language": "es",
+  "status": "in_review",
+  "data": {
+    "supplier_name": "Lucía Ejemplo Inventada",
+    "supplier_tax_id": "00000000T",
+    "invoice_number": "2026-14",
+    "issue_date": "2026-03-31",
+    "total": "1272.00",
+    "currency": "EUR",
+    "bank_account": "ES00 0000 0000 0000 0000 2222"
+  },
+  "flags": []
+}
