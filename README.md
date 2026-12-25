@@ -16,7 +16,7 @@ The first flags you see are part of the sample data. When you correct an invoice
 
 In AWS there is private storage for the PDFs, a queue and an empty database. They deploy on each merge to main. Nothing uses them yet.
 
-The code that saves invoices in that database is written and tested on a real cluster, and so is the command that creates its tables. The API, the worker and the deploy do not use them yet.
+The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API, the worker and the deploy do not use them yet.
 
 Still missing: reading invoices with a model, the login, the web app and the connection between the code and AWS.
 
