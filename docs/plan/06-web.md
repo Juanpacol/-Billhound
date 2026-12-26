@@ -64,6 +64,8 @@ Step 7: Log in with Cognito
 
 Use the Cognito login page with the authorization code flow and PKCE, through the react-oidc-context library. Send the access token to the API, not the ID token, because the API reads the username from it.
 
+Add lang=es or lang=en to the login address, so the login page uses the language of the app.
+
 Ask the user to log in again when the API returns unauthorized. The fake client skips the login.
 
 Done when

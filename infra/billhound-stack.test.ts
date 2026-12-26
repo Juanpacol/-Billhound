@@ -56,3 +56,29 @@ test("the database address is a stack output", () => {
     Value: { "Fn::GetAtt": [Match.stringLikeRegexp("^Database"), "Endpoint"] },
   });
 });
+
+test("only an administrator creates users", () => {
+  template.hasResourceProperties("AWS::Cognito::UserPool", {
+    AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
+    AccountRecoverySetting: { RecoveryMechanisms: [{ Name: "admin_only", Priority: 1 }] },
+  });
+});
+
+test("the login keeps the users if the stack is deleted", () => {
+  template.hasResource("AWS::Cognito::UserPool", { DeletionPolicy: "Retain" });
+});
+
+test("the web client has no secret and uses only the code flow", () => {
+  template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
+    GenerateSecret: false,
+    AllowedOAuthFlows: ["code"],
+    AllowedOAuthScopes: ["openid"],
+    CallbackURLs: ["http://localhost:5173/"],
+    LogoutURLs: ["http://localhost:5173/"],
+  });
+});
+
+test("the login page has a style", () => {
+  template.hasResourceProperties("AWS::Cognito::UserPoolDomain", { ManagedLoginVersion: 2 });
+  template.hasResourceProperties("AWS::Cognito::ManagedLoginBranding", { UseCognitoProvidedValues: true });
+});
