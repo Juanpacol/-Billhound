@@ -34,7 +34,7 @@ async fn unknown_invoices_are_not_found(repository: Repository<'_>) {
     assert_eq!(analyse(repository, id, &data, 0).await, missing);
     assert_eq!(correct(repository, id, &data, &data, 0).await, missing);
     assert_eq!(fail(repository, id).await, missing);
-    assert_eq!(approve(repository, id).await, missing);
+    assert_eq!(approve(repository, id, &data).await, missing);
 }
 
 async fn a_new_invoice_is_saved(repository: Repository<'_>) {
@@ -197,7 +197,7 @@ async fn a_correction_can_change_the_supplier(repository: Repository<'_>) {
 
 async fn a_decision_is_final(repository: Repository<'_>) {
     let waiting = create(repository, now()).await.id;
-    let too_early = approve(repository, waiting).await;
+    let too_early = approve(repository, waiting, &data(&new_supplier(), "1")).await;
     assert_eq!(too_early, Err(AppError::WrongStatus));
 
     for (outcome, status) in [
@@ -209,8 +209,15 @@ async fn a_decision_is_final(repository: Repository<'_>) {
         let id = in_review(repository, &data, 0).await;
         let mut expected = repository.get(id).await.unwrap();
 
+        let mut old_data = data.clone();
+        old_data.total.minor_units += 1;
+        let outdated = approve(repository, id, &old_data).await;
+        assert_eq!(outdated, Err(AppError::Conflict), "someone changed it");
+        assert_eq!(repository.get(id).await.unwrap(), expected);
+
         let decision = decision(outcome);
-        assert_eq!(repository.save_decision(id, &decision).await, Ok(()));
+        let saved = repository.save_decision(id, &data, &decision).await;
+        assert_eq!(saved, Ok(()));
         expected.status = status;
         expected.decision = Some(decision.clone());
         assert_eq!(repository.get(id).await.unwrap(), expected);
@@ -221,7 +228,7 @@ async fn a_decision_is_final(repository: Repository<'_>) {
         assert_eq!(history.invoices[0].decided_at, Some(decision.decided_at));
 
         let wrong = Err(AppError::WrongStatus);
-        assert_eq!(approve(repository, id).await, wrong);
+        assert_eq!(approve(repository, id, &data).await, wrong);
         assert_eq!(correct(repository, id, &data, &data, 1).await, wrong);
         assert_eq!(repository.get(id).await.unwrap(), expected);
     }
@@ -241,7 +248,7 @@ async fn a_failure_is_final(repository: Repository<'_>) {
         let data = data(&new_supplier(), "1");
         assert_eq!(fail(repository, id).await, wrong);
         assert_eq!(analyse(repository, id, &data, 0).await, wrong);
-        assert_eq!(approve(repository, id).await, wrong);
+        assert_eq!(approve(repository, id, &data).await, wrong);
     }
 
     let reviewed = in_review(repository, &data(&new_supplier(), "1"), 0).await;
@@ -328,9 +335,13 @@ async fn fail(repository: Repository<'_>, id: InvoiceId) -> Result<(), AppError>
     repository.mark_failed(id, FailureReason::Unreadable).await
 }
 
-async fn approve(repository: Repository<'_>, id: InvoiceId) -> Result<(), AppError> {
+async fn approve(
+    repository: Repository<'_>,
+    id: InvoiceId,
+    seen: &InvoiceData,
+) -> Result<(), AppError> {
     repository
-        .save_decision(id, &decision(Outcome::Approved))
+        .save_decision(id, seen, &decision(Outcome::Approved))
         .await
 }
 

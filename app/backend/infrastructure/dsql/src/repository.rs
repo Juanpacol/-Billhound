@@ -18,7 +18,8 @@ const SELECT_INVOICES: &str = "
     LEFT JOIN decisions d ON d.invoice_id = i.id";
 
 /// A decision or a failure does not depend on the history, so after a conflict
-/// the repository can try again by itself.
+/// the repository can try again by itself. If the data changed, trying again
+/// gives the same conflict.
 const MAX_REPEATS: u32 = 3;
 
 pub struct DsqlRepository {
@@ -160,10 +161,15 @@ impl InvoiceRepository for DsqlRepository {
         }
     }
 
-    async fn save_decision(&self, id: InvoiceId, decision: &Decision) -> Result<(), AppError> {
+    async fn save_decision(
+        &self,
+        id: InvoiceId,
+        seen: &InvoiceData,
+        decision: &Decision,
+    ) -> Result<(), AppError> {
         let mut repeats = 0;
         loop {
-            match try_save_decision(&self.pool, id, decision).await {
+            match try_save_decision(&self.pool, id, seen, decision).await {
                 Err(AppError::Conflict) if repeats < MAX_REPEATS => repeats += 1,
                 result => return result,
             }
@@ -190,6 +196,7 @@ async fn try_mark_failed(
 async fn try_save_decision(
     pool: &PgPool,
     id: InvoiceId,
+    seen: &InvoiceData,
     decision: &Decision,
 ) -> Result<(), AppError> {
     let status = rows::status_text(match decision.outcome {
@@ -198,6 +205,7 @@ async fn try_save_decision(
     });
     let mut transaction = pool.begin().await.map_err(save_error)?;
     expect_status(&mut transaction, id, InvoiceStatus::InReview).await?;
+    expect_data(&mut transaction, id, seen).await?;
     sqlx::query("UPDATE invoices SET status = $2 WHERE id = $1")
         .bind(id.0)
         .bind(status)

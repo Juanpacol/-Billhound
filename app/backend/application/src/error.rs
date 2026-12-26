@@ -7,8 +7,9 @@ pub enum AppError {
     NotFound,
     #[error("the invoice status does not allow this")]
     WrongStatus,
-    /// Load the supplier history again and repeat the fraud check.
-    #[error("the supplier history changed since it was read")]
+    /// Someone else saved a change first. Load everything again before trying
+    /// again.
+    #[error("the data changed since it was read")]
     Conflict,
     #[error("the file cannot be read as an invoice")]
     Unreadable,

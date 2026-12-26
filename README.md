@@ -29,11 +29,12 @@ cd app/backend
 BILLHOUND_FAKES=1 cargo run -p billhound-api --bin billhound-api
 ```
 
-In another terminal, list the invoices, then approve one that has a flag. The data goes back to the start when you stop the API.
+In another terminal, list the invoices, then approve one that has a flag. The second command needs jq, and sends the data you saw along with the decision. The data goes back to the start when you stop the API.
 
 ```
 curl http://localhost:3000/invoices
-curl http://localhost:3000/invoices/00000000-0000-0000-0000-000000000002/decision -H "content-type: application/json" -d '{"outcome":"approved"}'
+INVOICE=http://localhost:3000/invoices/00000000-0000-0000-0000-000000000002
+curl -s $INVOICE | jq '{outcome: "approved", seen: .data}' | curl $INVOICE/decision -H "content-type: application/json" -d @-
 ```
 
 Run the tests
