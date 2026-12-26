@@ -24,7 +24,20 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+      # Zig links the program for Lambda. Its version is fixed too.
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/lambda"
+          "$RUNNER_TEMP/lambda/bin/pip" install --quiet cargo-lambda==1.9.2 ziglang==0.17.1
+          echo "$RUNNER_TEMP/lambda/bin" >> "$GITHUB_PATH"
+      - run: npm run build
       - run: npx cdk synth --quiet
+      # The next jobs use this same file.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api
+          path: app/backend/target/lambda/billhound-api/bootstrap.zip
+          if-no-files-found: error
+          retention-days: 1
 
   # Shows what the pull request changes in AWS. Forks get no AWS access.
   infra-diff:
@@ -40,6 +53,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: api
+          path: app/backend/target/lambda/billhound-api
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/billhound-github-diff
@@ -66,6 +83,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: api
+          path: app/backend/target/lambda/billhound-api
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/billhound-github-deploy

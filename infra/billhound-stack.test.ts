@@ -1,9 +1,15 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
+import { Code } from "aws-cdk-lib/aws-lambda";
 import { BillhoundStack } from "./billhound-stack.ts";
 
-const template = Template.fromStack(new BillhoundStack(new App(), "Billhound", {}));
+// An empty folder in place of the real code, so the tests need no build.
+const apiCode = Code.fromAsset(mkdtempSync(join(tmpdir(), "billhound-")));
+const template = Template.fromStack(new BillhoundStack(new App(), "Billhound", { apiCode }));
 
 test("the invoice bucket is private", () => {
   template.hasResourceProperties("AWS::S3::Bucket", {
@@ -81,4 +87,40 @@ test("the web client has no secret and uses only the code flow", () => {
 test("the login page has a style", () => {
   template.hasResourceProperties("AWS::Cognito::UserPoolDomain", { ManagedLoginVersion: 2 });
   template.hasResourceProperties("AWS::Cognito::ManagedLoginBranding", { UseCognitoProvidedValues: true });
+});
+
+test("every API route needs a login", () => {
+  template.resourceCountIs("AWS::ApiGatewayV2::Route", 2);
+  template.allResourcesProperties("AWS::ApiGatewayV2::Route", {
+    AuthorizationType: "JWT",
+    AuthorizerId: Match.anyValue(),
+  });
+});
+
+test("the API accepts 10 requests per second with bursts of 20", () => {
+  template.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
+    DefaultRouteSettings: { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 },
+  });
+});
+
+test("the API can only use the invoice files and the database", () => {
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyName: Match.stringLikeRegexp("^ApiServiceRole"),
+    PolicyDocument: {
+      Statement: [
+        {
+          Action: ["s3:GetObject", "s3:PutObject"],
+          Effect: "Allow",
+          Resource: {
+            "Fn::Join": ["", [{ "Fn::GetAtt": [Match.stringLikeRegexp("^Invoices"), "Arn"] }, "/invoices/*"]],
+          },
+        },
+        {
+          Action: "dsql:DbConnectAdmin",
+          Effect: "Allow",
+          Resource: { "Fn::GetAtt": ["Database", "ResourceArn"] },
+        },
+      ],
+    },
+  });
 });

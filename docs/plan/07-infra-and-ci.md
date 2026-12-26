@@ -78,6 +78,10 @@ Build the API with cargo-lambda. Put it behind an HTTP API with a JWT authorizer
 
 The API signs uploads and downloads and connects to DSQL. It cannot read the Muse Spark key.
 
+Only GET and POST go to the function. API Gateway answers the browser checks before a call by itself, because those checks carry no token.
+
+The stack output ApiUrl is the address of the API. CI builds the function once, and the diff and the deploy use that same file.
+
 Limit API Gateway to 10 requests per second, with short bursts of 20. These are starting values for a small demo.
 
 AB#260: Run database migrations on deploy
@@ -130,6 +134,7 @@ A PDF uploaded through the web app reaches the worker. The end-to-end check in t
 cd infra
 npm ci
 npm test
+npm run build
 npx cdk synth
 npx cdk diff
 ```
