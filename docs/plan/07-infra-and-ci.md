@@ -68,6 +68,10 @@ AB#258: Add login with Cognito
 
 Create the Cognito user pool, with sign-up turned off and usernames that people can read. Add a web client with no secret that uses the code flow with PKCE.
 
+The stack outputs LoginAuthority, WebClientId and LoginDomain are the three Cognito settings of the web app.
+
+An administrator creates each user in the Cognito console, with a username, no email and a temporary password. The person chooses a new password at the first login. An administrator also resets forgotten passwords.
+
 AB#259: Add the API function and API Gateway
 
 Build the API with cargo-lambda. Put it behind an HTTP API with a JWT authorizer on every route. Allow calls from the web app address and from localhost for development.
