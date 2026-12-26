@@ -16,9 +16,9 @@ The first flags you see are part of the sample data. When you correct an invoice
 
 In AWS there is private storage for the PDFs, a queue, an empty database, a login with Cognito and the API. They deploy on each merge to main.
 
-The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API in AWS checks the login, but it cannot answer yet, because its database has no tables.
+The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API in AWS checks the login and uses both. Each deploy updates the tables.
 
-Still missing: reading invoices with a model, the web app, the tables in AWS and the deploy of the worker.
+Still missing: reading invoices with a model, the web app and the deploy of the worker.
 
 Run the API
 

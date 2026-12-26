@@ -25,6 +25,16 @@ test("only the main branch can use the deploy role", () => {
   assert.deepEqual(trustOf("billhound-github-deploy"), trustFor("ref:refs/heads/main"));
 });
 
+test("the deploy role can only deploy and connect to the database", () => {
+  const policies = Object.entries(template.findResources("AWS::IAM::Policy"));
+  const deploy = policies.find(([id]) => id.startsWith("DeployRole"));
+  assert.ok(deploy);
+  assert.deepEqual(
+    deploy[1].Properties.PolicyDocument.Statement.map((s: { Action: string }) => s.Action),
+    ["sts:AssumeRole", "dsql:DbConnectAdmin"],
+  );
+});
+
 test("pull requests can only read stack templates", () => {
   assert.deepEqual(trustOf("billhound-github-diff"), trustFor("pull_request"));
   const policies = Object.entries(template.findResources("AWS::IAM::Policy"));
