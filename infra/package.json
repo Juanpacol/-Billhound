@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "cd ../app/backend && cargo lambda build --release --locked --arm64 --output-format zip -p billhound-api --bin billhound-api",
     "test": "tsc && node --test"
   },
   "dependencies": {
