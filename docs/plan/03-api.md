@@ -50,6 +50,10 @@ Add DecideInvoice. It builds the Decision with the outcome, analyst, note and cu
 
 Only an InReview invoice accepts a decision. A second decision returns 409 with wrong_status, even when it is the same as the first.
 
+AB#293: Reject a decision on outdated invoice data
+
+A decision also sends the invoice data the analyst saw. If a correction changed it, return 409 with conflict and save nothing, so nobody approves a change they did not see.
+
 AB#283: Correct a misread invoice field
 
 Add CorrectInvoice. Check the new values with the same validation the worker uses, and return 400 with invalid_request if they are wrong. Then load the supplier history without this invoice, check for fraud again and save.

@@ -173,7 +173,12 @@ pub async fn decide_invoice(
     body: Result<Json<DecisionRequest>, JsonRejection>,
 ) -> Result<Json<InvoiceDetail>, ApiError> {
     let id = InvoiceId(id?.0);
-    let Json(DecisionRequest { outcome, note }) = body?;
+    let Json(DecisionRequest {
+        outcome,
+        seen,
+        note,
+    }) = body?;
+    let seen = convert::domain_data(seen).ok_or(ApiError::InvalidRequest)?;
     let note = note.filter(|note| !note.trim().is_empty());
     if note.as_ref().is_some_and(|n| n.chars().count() > MAX_NOTE) {
         return Err(ApiError::InvalidRequest);
@@ -182,7 +187,7 @@ pub async fn decide_invoice(
         repository: state.repository.clone(),
     };
     use_case
-        .run(id, convert::domain_outcome(outcome), note, analyst)
+        .run(id, &seen, convert::domain_outcome(outcome), note, analyst)
         .await?;
     detail(state, id).await
 }

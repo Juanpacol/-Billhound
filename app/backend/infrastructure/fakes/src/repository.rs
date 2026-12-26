@@ -167,9 +167,17 @@ impl InvoiceRepository for FakeRepository {
         Ok(())
     }
 
-    async fn save_decision(&self, id: InvoiceId, decision: &Decision) -> Result<(), AppError> {
+    async fn save_decision(
+        &self,
+        id: InvoiceId,
+        seen: &InvoiceData,
+        decision: &Decision,
+    ) -> Result<(), AppError> {
         let mut state = self.state.lock().unwrap();
         let invoice = state.invoice_in(id, InvoiceStatus::InReview)?;
+        if invoice.data.as_ref() != Some(seen) {
+            return Err(AppError::Conflict);
+        }
         invoice.status = match decision.outcome {
             Outcome::Approved => InvoiceStatus::Approved,
             Outcome::Rejected => InvoiceStatus::Rejected,

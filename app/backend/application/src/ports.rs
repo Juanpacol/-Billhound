@@ -49,8 +49,14 @@ pub trait InvoiceRepository: Send + Sync {
     /// Moves a `Pending` invoice to `Failed`, or returns `WrongStatus`.
     async fn mark_failed(&self, id: InvoiceId, reason: FailureReason) -> Result<(), AppError>;
 
-    /// Closes an `InReview` invoice, or returns `WrongStatus`.
-    async fn save_decision(&self, id: InvoiceId, decision: &Decision) -> Result<(), AppError>;
+    /// Closes an `InReview` invoice, or returns `WrongStatus`. Returns
+    /// `Conflict` if `seen` is not the current data.
+    async fn save_decision(
+        &self,
+        id: InvoiceId,
+        seen: &InvoiceData,
+        decision: &Decision,
+    ) -> Result<(), AppError>;
 }
 
 #[async_trait]

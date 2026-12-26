@@ -137,6 +137,9 @@ pub struct CorrectionDto {
 #[serde(deny_unknown_fields)]
 pub struct DecisionRequest {
     pub outcome: OutcomeDto,
+    /// The data the analyst was looking at. If it is no longer the current
+    /// data, the API answers 409 with conflict.
+    pub seen: InvoiceDataDto,
     #[schema(max_length = 1000)]
     pub note: Option<String>,
 }

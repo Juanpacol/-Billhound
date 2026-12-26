@@ -91,7 +91,12 @@ impl InvoiceRepository for BusyRepository {
         self.inner.mark_failed(id, reason).await
     }
 
-    async fn save_decision(&self, _: InvoiceId, _: &Decision) -> Result<(), AppError> {
+    async fn save_decision(
+        &self,
+        _: InvoiceId,
+        _: &InvoiceData,
+        _: &Decision,
+    ) -> Result<(), AppError> {
         unimplemented!()
     }
 }

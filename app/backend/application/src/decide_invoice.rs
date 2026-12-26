@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use billhound_domain::{Decision, InvoiceId, Outcome};
+use billhound_domain::{Decision, InvoiceData, InvoiceId, Outcome};
 use chrono::Utc;
 
 use crate::{AppError, ports::InvoiceRepository};
@@ -11,11 +11,13 @@ pub struct DecideInvoice {
 }
 
 impl DecideInvoice {
-    /// The repository accepts only one decision, and only for an invoice in
-    /// review. Checking it there also covers two analysts at the same time.
+    /// `seen` is the data the analyst was looking at. The repository accepts
+    /// only one decision, for an invoice in review that still has that data.
+    /// Checking it there also covers two analysts at the same time.
     pub async fn run(
         &self,
         id: InvoiceId,
+        seen: &InvoiceData,
         outcome: Outcome,
         note: Option<String>,
         analyst: String,
@@ -26,6 +28,6 @@ impl DecideInvoice {
             note,
             decided_at: Utc::now(),
         };
-        self.repository.save_decision(id, &decision).await
+        self.repository.save_decision(id, seen, &decision).await
     }
 }

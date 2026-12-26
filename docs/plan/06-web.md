@@ -54,6 +54,8 @@ Show the invoice data, a link to the PDF, and each flag in plain words with the 
 
 Approve and Reject both ask for confirmation, with an optional note. After the decision, show who decided and when. If the API returns wrong_status, reload the invoice and explain that it was already decided.
 
+Send the data on the screen with the decision. If the API returns conflict, reload the invoice, show what changed and ask the analyst to decide again.
+
 For a Failed invoice, show the reason and suggest uploading it again. Show invoice text as plain text only, never as HTML.
 
 Step 6: Let the analyst correct a misread field

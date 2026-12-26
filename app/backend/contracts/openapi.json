@@ -449,7 +449,8 @@
       "DecisionRequest": {
         "type": "object",
         "required": [
-          "outcome"
+          "outcome",
+          "seen"
         ],
         "properties": {
           "note": {
@@ -461,6 +462,10 @@
           },
           "outcome": {
             "$ref": "#/components/schemas/OutcomeDto"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/InvoiceDataDto",
+            "description": "The data the analyst was looking at. If it is no longer the current\ndata, the API answers 409 with conflict."
           }
         },
         "additionalProperties": false

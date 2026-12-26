@@ -233,6 +233,7 @@ async fn only_one_of_two_corrections_at_the_same_time_wins() {
 async fn decide(
     repository: &DsqlRepository,
     id: InvoiceId,
+    seen: &InvoiceData,
     outcome: Outcome,
 ) -> Result<(), AppError> {
     let decision = Decision {
@@ -241,17 +242,18 @@ async fn decide(
         note: None,
         decided_at: now(),
     };
-    repository.save_decision(id, &decision).await
+    repository.save_decision(id, seen, &decision).await
 }
 
 #[tokio::test]
 #[ignore = "needs a DSQL cluster"]
 async fn only_one_of_two_decisions_at_the_same_time_wins() {
     let repository = repository().await;
-    let id = in_review(&repository, &data()).await.id;
+    let data = data();
+    let id = in_review(&repository, &data).await.id;
     let results = tokio::join!(
-        decide(&repository, id, Outcome::Approved),
-        decide(&repository, id, Outcome::Rejected),
+        decide(&repository, id, &data, Outcome::Approved),
+        decide(&repository, id, &data, Outcome::Rejected),
     );
     let winner = match results {
         (Ok(()), Err(AppError::WrongStatus)) => (InvoiceStatus::Approved, Outcome::Approved),
@@ -264,7 +266,7 @@ async fn only_one_of_two_decisions_at_the_same_time_wins() {
 
 #[tokio::test]
 #[ignore = "needs a DSQL cluster"]
-async fn a_correction_at_the_same_time_never_follows_a_decision() {
+async fn a_decision_and_a_correction_at_the_same_time_never_both_win() {
     let repository = repository().await;
     let first = data();
     let id = in_review(&repository, &first).await.id;
@@ -272,16 +274,17 @@ async fn a_correction_at_the_same_time_never_follows_a_decision() {
     second.total.minor_units = 5;
 
     let change = correction(&first, &second);
-    let (decided, corrected) = tokio::join!(
-        decide(&repository, id, Outcome::Approved),
+    let results = tokio::join!(
+        decide(&repository, id, &first, Outcome::Approved),
         correct(&repository, id, &change, 1),
     );
-    assert_eq!(decided, Ok(()));
+    let winner = match results {
+        (Ok(()), Err(AppError::WrongStatus | AppError::Conflict)) => {
+            (InvoiceStatus::Approved, first)
+        }
+        (Err(AppError::Conflict), Ok(())) => (InvoiceStatus::InReview, second),
+        other => panic!("one must win: {other:?}"),
+    };
     let invoice = repository.get(id).await.unwrap();
-    assert_eq!(invoice.status, InvoiceStatus::Approved);
-    match corrected {
-        Ok(()) => assert_eq!(invoice.data, Some(second)),
-        Err(AppError::Conflict | AppError::WrongStatus) => assert_eq!(invoice.data, Some(first)),
-        other => panic!("unexpected: {other:?}"),
-    }
+    assert_eq!((invoice.status, invoice.data.unwrap()), winner);
 }

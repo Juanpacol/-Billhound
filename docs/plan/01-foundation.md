@@ -64,7 +64,7 @@ POST /invoices takes a file name and returns 201 with the ID and an upload URL. 
 
 GET /invoices returns the newest 100 invoices, with an optional status filter. GET /invoices/{id} returns the full detail, with a short-lived PDF link.
 
-POST /invoices/{id}/decision takes the outcome and an optional note, and returns the updated detail.
+POST /invoices/{id}/decision takes the outcome, the invoice data the analyst saw and an optional note. It returns the updated detail.
 
 POST /invoices/{id}/corrections takes all the invoice fields twice, as the analyst saw them and with their final values. It returns the updated detail with the new flags.
 
