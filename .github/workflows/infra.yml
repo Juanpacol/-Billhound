@@ -83,6 +83,9 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      # Build this first, so a build error stops the deploy before it starts.
+      - run: cargo build --locked -p billhound-dsql --bin migrate
+        working-directory: app/backend
       - uses: actions/download-artifact@v8
         with:
           name: api
@@ -91,4 +94,9 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/billhound-github-deploy
           aws-region: us-east-1
-      - run: npx cdk deploy Billhound --require-approval never
+      - run: npx cdk deploy Billhound --require-approval never --outputs-file outputs.json
+      - name: Update the database tables
+        run: |
+          DSQL_ENDPOINT=$(jq -er .Billhound.DatabaseEndpoint outputs.json)
+          export DSQL_ENDPOINT
+          ../app/backend/target/debug/migrate

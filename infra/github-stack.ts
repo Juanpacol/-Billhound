@@ -24,16 +24,26 @@ export class GithubStack extends Stack {
       });
 
     // Only main can deploy. The CDK bootstrap roles hold the real permissions.
-    new Role(this, "DeployRole", {
+    const deployRole = new Role(this, "DeployRole", {
       roleName: "billhound-github-deploy",
       assumedBy: trust("ref:refs/heads/main"),
-    }).addToPolicy(
+    });
+    deployRole.addToPolicy(
       new PolicyStatement({
         effect: Effect.ALLOW,
         actions: ["sts:AssumeRole"],
         resources: ["deploy", "file-publishing", "lookup"].map(
           (name) => `arn:aws:iam::${this.account}:role/cdk-hnb659fds-${name}-role-${this.account}-${this.region}`,
         ),
+      }),
+    );
+
+    // The migrations run after each deploy. This account has only our database.
+    deployRole.addToPolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: ["dsql:DbConnectAdmin"],
+        resources: [`arn:aws:dsql:${this.region}:${this.account}:cluster/*`],
       }),
     );
 

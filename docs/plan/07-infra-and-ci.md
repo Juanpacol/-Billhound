@@ -86,7 +86,11 @@ Limit API Gateway to 10 requests per second, with short bursts of 20. These are 
 
 AB#260: Run database migrations on deploy
 
-Deploy the stack first, then run the migrate binary from block 4. If the migration fails, the workflow fails. New migrations must work with the old code too, because both run together for a moment.
+Deploy the stack first, then run the migrate binary from block 4. If the migration fails, the workflow fails. Running it again changes nothing.
+
+The new code runs for a moment before its migration, and longer if the migration fails. So merge a migration first, and the code that needs it in a later pull request. The code already running must also work after the migration.
+
+The deploy role needs permission to connect to the database. That role is in BillhoundGithub, so an administrator deploys that stack before this change is merged.
 
 AB#261: Publish the web app with Amplify
 
