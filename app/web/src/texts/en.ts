@@ -3,6 +3,19 @@ import type { Texts } from "./texts.ts";
 export const en: Texts = {
   language: "Language",
   loading: "Loading",
+  upload: {
+    title: "Upload an invoice",
+    choose: "Choose a PDF",
+    limits: "Up to 10 MB. You will see it before you send it.",
+    notPdf: "This file is not a PDF.",
+    tooLarge: "This file is over 10 MB.",
+    preview: "Preview of the PDF",
+    send: "Send",
+    sending: "Sending",
+    cancel: "Cancel",
+    sent: "Invoice sent. It is in the list below.",
+    failed: "The invoice was not sent.",
+  },
   list: {
     title: "Invoices",
     filter: "Show",

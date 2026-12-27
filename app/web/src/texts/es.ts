@@ -3,6 +3,19 @@ import type { Texts } from "./texts.ts";
 export const es: Texts = {
   language: "Idioma",
   loading: "Cargando",
+  upload: {
+    title: "Subir una factura",
+    choose: "Elegir un PDF",
+    limits: "Hasta 10 MB. Lo verás antes de enviarlo.",
+    notPdf: "Este archivo no es un PDF.",
+    tooLarge: "Este archivo pesa más de 10 MB.",
+    preview: "Vista previa del PDF",
+    send: "Enviar",
+    sending: "Enviando",
+    cancel: "Cancelar",
+    sent: "Factura enviada. Está en la lista de abajo.",
+    failed: "La factura no se envió.",
+  },
   list: {
     title: "Facturas",
     filter: "Mostrar",

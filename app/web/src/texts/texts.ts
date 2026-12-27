@@ -4,6 +4,19 @@ import type { ErrorCode, Flag, InvoiceStatus } from "../api/api.ts";
 export interface Texts {
   language: string;
   loading: string;
+  upload: {
+    title: string;
+    choose: string;
+    limits: string;
+    notPdf: string;
+    tooLarge: string;
+    preview: string;
+    send: string;
+    sending: string;
+    cancel: string;
+    sent: string;
+    failed: string;
+  };
   list: {
     title: string;
     filter: string;
