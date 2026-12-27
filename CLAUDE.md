@@ -36,6 +36,12 @@ After cloning, run this once to turn on the hooks.
 git config core.hooksPath .githooks
 ```
 
+Scope
+
+The first version checks incoming text messages and the links inside them. The user can also share a message or a link from another app to check it.
+
+It does not check messages received before the user turned it on. It does not cover calls, recover money or replace the bank or the police. It does not compare links with an online list, because that would send data outside the phone.
+
 Stack
 
 Kotlin with Jetpack Compose, for Android 10 or newer. There is no server, no account and no iPhone version. The app speaks Spanish and English.
@@ -63,6 +69,10 @@ Never say that a message is safe. Speak about signs and risk, and do not accuse 
 Never show a phone number for a bank. Tell the user to use the number on their card or in the official app.
 
 This repository is public. Never commit a real message, even without names. Keep the training messages outside it.
+
+First targets
+
+The base app without Gemma stays under 60 MB. The classifier takes less than one second and uses less than 2 percent of the battery per day. These numbers are starting points, so measure them and change them if they are wrong.
 
 Test this first
 
