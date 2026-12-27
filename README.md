@@ -1,34 +1,30 @@
 Billhound
 
-Billhound helps a company check supplier invoices before paying them. It reads each invoice, warns about possible fraud and leaves the decision to a person.
+Billhound helps people notice fraud before they lose money. It shows the warning signs in simple words, and a person always decides.
 
-It looks for three things: duplicate invoices, a change of bank account and unusual amounts. It is a demo in Spanish and English, and all its data is invented.
+The project is changing direction. It began as a web app that checks supplier invoices. The new idea is an Android app that warns people about fraudulent text messages, in Spanish and English.
 
-Status
+Status of the Android app
 
-The project is in progress. This section says what works today.
+There is no code yet. The idea is in docs/proposal/Proposal.md and the technology in docs/proposal/Design.md. Nothing has been tested on a phone.
 
-The API runs on a laptop with sample invoices. It can list invoices, show one, create an upload, correct a misread field and record the decision of an analyst. Every correction and decision keeps who made it and when.
+The first step is a small test app. It must show that Android lets Billhound receive text messages while it is closed. Google must also accept this use, because the main function depends on it.
 
-The code that processes an uploaded invoice is written and tested. It checks the data, runs the three fraud rules and saves the result. The worker calls it when a file arrives, but the worker cannot run yet without the real services.
+Status of the invoice version
 
-The first flags you see are part of the sample data. When you correct an invoice, the real rules run.
+It works as a demo with invented data. Its code stays here until the team decides what to keep. The Android design does not use it.
 
-In AWS there is private storage for the PDFs, a queue, an empty database, a login with Cognito, the API and the web app on Amplify. They deploy on each merge to main that changes the app or the infrastructure.
+An analyst can see the list of invoices, upload a PDF, read the reason of each flag, correct a misread field, and approve or reject. It looks for duplicate invoices, a change of bank account and unusual amounts.
 
-The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API in AWS checks the login and uses both. Each deploy updates the tables.
+On a laptop, the web app and the API run with sample invoices and without AWS. The web app has its own copy of the data, so nothing leaves the browser.
 
-The web app shows the list of sample invoices in Spanish or English, with their status and flags. It has a status filter and refreshes by itself while an invoice is being read.
+In AWS there is a login with Cognito, the API, a database, private storage for the PDFs and a queue. The web app is at https://main.d2yvqxs1ntvagj.amplifyapp.com and needs a user. The full flow there is not tested with a real user yet.
 
-Open an invoice to see its data, its PDF and the reason of each flag, correct a misread field, and approve or reject it. The sample invoices have no PDF yet.
+A merge to main that changes the app or the infrastructure deploys to AWS. This can cost a little money. docs/aws-teardown.md explains how to delete everything.
 
-You can also upload a PDF of your own and see it before you send it. With the sample data, nothing leaves the browser and the data it shows is invented.
+Two parts are missing: reading invoices with a model, and the worker in AWS. So an uploaded invoice stays as Reading there.
 
-The web app can also use the API in AWS, with the Cognito login. The full flow there is not tested with a real user yet.
-
-Still missing: reading invoices with a model and the deploy of the worker.
-
-Run the API
+Run the invoice API
 
 Install Rust with rustup. The right version downloads by itself. You do not need an AWS account.
 
@@ -45,7 +41,7 @@ INVOICE=http://localhost:3000/invoices/00000000-0000-0000-0000-000000000002
 curl -s $INVOICE | jq '{outcome: "approved", seen: .data}' | curl $INVOICE/decision -H "content-type: application/json" -d @-
 ```
 
-Run the web app
+Run the invoice web app
 
 Install Node 24 or newer. The app uses its own sample invoices, so it needs neither the API nor AWS. Open http://localhost:5173 in the browser.
 
@@ -83,12 +79,14 @@ npm ci
 npm test
 ```
 
-How it is built
+How the invoice version is built
 
 The backend is written in Rust and the infrastructure in TypeScript with AWS CDK. The web app uses React.
 
-The business rules do not know about AWS, the database or the model. That is why the API can run today with everything in memory.
+The business rules do not know about AWS, the database or the model. That is why the API can run with everything in memory.
 
 Read more
 
-CLAUDE.md has the architecture and the rules of the project. docs/decisions.md explains the main choices and what we gave up. docs/plan/README.md has the work plan. docs/aws-teardown.md explains how to delete everything from AWS. app/backend/contracts/openapi.json describes the API.
+CLAUDE.md has the rules of the project for both versions. docs/proposal has the idea and the design of the Android app.
+
+For the invoice version, docs/decisions.md explains the main choices, docs/plan/README.md has the work plan and app/backend/contracts/openapi.json describes the API.

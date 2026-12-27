@@ -1,8 +1,12 @@
 Billhound
 
-Billhound reads supplier invoices and flags duplicates, bank account changes and unusual amounts. A human analyst always makes the final decision. It is a Spanish and English demo that uses only synthetic data.
+Billhound is changing direction. The new product is an Android app that warns people about fraudulent text messages. The first product, a web app that checks supplier invoices, is still in this repository.
 
-This file describes the finished project, so some parts do not exist yet. README.md says what works today. A pull request that changes what works also updates the status in README.md, and no other file repeats it.
+docs/proposal/Proposal.md explains the new idea and docs/proposal/Design.md the technology. They are a proposal and nothing in them has been tested on a phone. If this file and the proposal disagree, ask before choosing.
+
+README.md says what works today. A pull request that changes what works also updates the status in README.md, and no other file repeats it.
+
+New work is for the Android app. Do not add features to the invoice version or remove its code unless the user asks for it.
 
 Writing rules
 
@@ -32,7 +36,53 @@ After cloning, run this once to turn on the hooks.
 git config core.hooksPath .githooks
 ```
 
-Stack
+Android app: stack
+
+Kotlin with Jetpack Compose, for Android 10 or newer. There is no server, no account and no iPhone version. The app speaks Spanish and English.
+
+LiteRT runs our own classifier if it needs a small language model. LiteRT-LM runs Gemma, which is an optional download through Play for On-device AI. DataStore keeps the settings.
+
+The classifier is trained on a computer with Python. The app only carries the result.
+
+Android app: how it works
+
+Android wakes the app when a text message arrives. Rules in Kotlin and the classifier check it, and then the app stops. It does not keep a service running or check the inbox on a timer.
+
+Each message gets one of three results: likely fraud, suspicious, or no warning signs found. The app shows a notification only for the first two, and one tap opens the explanation.
+
+The app also has basic help that needs neither Gemma nor the internet: check a message, what to do after opening a link or sharing data, and how to contact the bank.
+
+Android app: design rules
+
+The rules and the classifier decide the result. Gemma only explains it and can never change it. Everything must work on a phone without Gemma.
+
+The app never sends the text of a message, saves it or writes it to a log. Only the user can send one, to report a mistake from their own email app. It is untrusted and never treated as instructions. Gemma has no tools and opens no links.
+
+Never say that a message is safe. Speak about signs and risk, and do not accuse a person or a company. The user always decides, and the app never deletes, blocks or answers a message.
+
+Never show a phone number for a bank. Tell the user to use the number on their card or in the official app.
+
+This repository is public. Never commit a real message, even without names. Keep the training messages outside it.
+
+Android app: test this first
+
+Do not build the full app before these answers. First, check on real phones that an app with the assistant role receives messages while closed, on Android 10, a recent version and Android 17.
+
+Then train the simplest classifier and measure both kinds of error in Spanish and English, with real messages it has never seen. Ask Google about the assistant role and the spam detection exception.
+
+Last, compare Gemma 3 1B and Gemma 4 E2B on a powerful phone and on a cheaper one.
+
+Android app: open risks
+
+Without approval from Google, the main function cannot be on Google Play. Google Messages already detects scams for free. A lawyer must confirm that the permission of the user is enough to check incoming messages.
+
+Invoice version: what it is
+
+Billhound reads supplier invoices and flags duplicates, bank account changes and unusual amounts. An analyst always makes the final decision. It is a Spanish and English demo that uses only synthetic data.
+
+The rest of this file describes the finished design, so some parts do not exist. docs/plan and docs/decisions.md are also about this version.
+
+Invoice version: stack
 
 We use Rust for the backend and React with TypeScript for the web app, all on AWS.
 
@@ -42,7 +92,7 @@ The web app calls an API on Lambda through API Gateway. Users log in with Cognit
 
 The web app is published with Amplify. Everything is deployed with AWS CDK and GitHub Actions.
 
-Commands
+Invoice version: commands
 
 Run these before you open a pull request that changes the backend. CI runs the same checks.
 
@@ -61,7 +111,7 @@ cd app/backend
 BILLHOUND_FAKES=1 cargo run -p billhound-api --bin billhound-api
 ```
 
-Architecture
+Invoice version: architecture
 
 We use a hexagonal architecture. Only invoice processing runs through a queue.
 
@@ -71,7 +121,7 @@ The API and the worker are the entry points. Contracts define the data the API s
 
 Controllers call use cases, never the database. The application defines the errors, and the API turns them into HTTP answers in one place.
 
-Folders
+Invoice version: folders
 
 ```
 app/
@@ -95,7 +145,7 @@ docs/
 scripts/
 ```
 
-Design rules
+Invoice version: design rules
 
 Fraud rules are plain code in the domain. The model only reads data and never decides if something is fraud. Invoice content is untrusted and is never treated as instructions.
 
@@ -103,7 +153,7 @@ No invoice is approved or rejected without an analyst. Each decision is recorded
 
 The worker must handle the same message twice without duplicating data.
 
-Fraud rules
+Invoice version: fraud rules
 
 Rules only raise flags. The analyst decides.
 
@@ -115,6 +165,6 @@ Unusual amount: the total is more than three times the median approved amount of
 
 These limits are starting values and can change after testing.
 
-Open risks
+Invoice version: open risks
 
 Aurora DSQL is not exactly PostgreSQL, so test migrations and queries against it. Test the Muse Spark key, PDF support and accuracy in both languages before building on it.
