@@ -1,9 +1,11 @@
-import type { ErrorCode, Flag, InvoiceStatus } from "../api/api.ts";
+import type { DuplicateReason, ErrorCode, FailureReason, Flag, InvoiceData, InvoiceStatus, Outcome } from "../api/api.ts";
 
 /** Every text of the app. A language that misses one does not compile. */
 export interface Texts {
   language: string;
   loading: string;
+  retry: string;
+  cancel: string;
   upload: {
     title: string;
     choose: string;
@@ -13,7 +15,6 @@ export interface Texts {
     preview: string;
     send: string;
     sending: string;
-    cancel: string;
     sent: string;
     failed: string;
   };
@@ -29,7 +30,37 @@ export interface Texts {
     late: string;
     empty: string;
     noneWithStatus: string;
-    retry: string;
+  };
+  review: {
+    title: string;
+    back: string;
+    alreadyDecided: string;
+    /** Goes before the list of changes. */
+    changed: string;
+    decided: Record<Outcome, (analyst: string, moment: string) => string>;
+    pending: string;
+    failure: Record<FailureReason, string>;
+    uploadAgain: string;
+    flags: string;
+    noFlags: string;
+    data: string;
+    noAccount: string;
+    pdf: string;
+    noPdf: string;
+  };
+  field: Record<keyof InvoiceData, string>;
+  /** Why an invoice has a flag. */
+  reason: Record<DuplicateReason, string> & {
+    seeOther: string;
+    previousAccount: (account: string) => string;
+    median: (amount: string) => string;
+  };
+  decision: {
+    approve: string;
+    reject: string;
+    confirm: Record<Outcome, string>;
+    note: string;
+    yes: Record<Outcome, string>;
   };
   status: Record<InvoiceStatus, string>;
   flag: Record<Flag["type"], string>;

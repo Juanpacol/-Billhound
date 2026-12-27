@@ -104,7 +104,7 @@ function Preview({ api, file, onSent, onCancel }: PreviewProps) {
           {sending ? texts.upload.sending : texts.upload.send}
         </button>
         <button type="button" disabled={sending} onClick={onCancel}>
-          {texts.upload.cancel}
+          {texts.cancel}
         </button>
       </div>
     </>

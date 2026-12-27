@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Api, ApiError, type ErrorCode, type InvoiceStatus, type InvoiceSummary } from "../api/api.ts";
+import { ErrorMessage } from "../error-message.tsx";
+import { invoiceLink } from "../route.ts";
 import { formatMoney } from "../texts/format.ts";
 import { useLanguage } from "../texts/language.tsx";
 
@@ -7,9 +9,14 @@ const REFRESH_TIME = 5_000;
 const NORMAL_READ_TIME = 60 * 60 * 1000;
 const FILTERS: (InvoiceStatus | undefined)[] = [undefined, "in_review", "pending", "failed", "approved", "rejected"];
 
-export function InvoiceList({ api }: { api: Api }) {
+interface Props {
+  api: Api;
+  status?: InvoiceStatus;
+  onFilter: (status?: InvoiceStatus) => void;
+}
+
+export function InvoiceList({ api, status, onFilter }: Props) {
   const { texts } = useLanguage();
-  const [status, setStatus] = useState<InvoiceStatus>();
 
   return (
     <section aria-labelledby="invoices">
@@ -18,7 +25,7 @@ export function InvoiceList({ api }: { api: Api }) {
         <legend>{texts.list.filter}</legend>
         {FILTERS.map((option) => (
           <label key={option ?? "all"}>
-            <input type="radio" name="status" checked={option === status} onChange={() => setStatus(option)} />
+            <input type="radio" name="status" checked={option === status} onChange={() => onFilter(option)} />
             <span>{option ? texts.status[option] : texts.list.all}</span>
           </label>
         ))}
@@ -35,14 +42,7 @@ function Invoices({ api, status }: { api: Api; status?: InvoiceStatus }) {
 
   return (
     <>
-      {error && (
-        <div className="error">
-          <p role="alert">{texts.error[error]}</p>
-          <button type="button" onClick={retry}>
-            {texts.list.retry}
-          </button>
-        </div>
-      )}
+      {error && <ErrorMessage code={error} onRetry={retry} />}
       {!error && !invoices && <p role="status">{texts.loading}</p>}
       {invoices?.length === 0 && <p className="empty">{status ? texts.list.noneWithStatus : texts.list.empty}</p>}
       {invoices && invoices.length > 0 && (
@@ -73,7 +73,9 @@ function Row({ invoice }: { invoice: InvoiceSummary }) {
   const { language, texts } = useLanguage();
   return (
     <tr>
-      <td className="supplier">{invoice.supplier_name ?? invoice.file_name}</td>
+      <td className="supplier">
+        <a href={invoiceLink(invoice.id)}>{invoice.supplier_name ?? invoice.file_name}</a>
+      </td>
       <td className="number">{invoice.invoice_number}</td>
       <td className="total">{invoice.total && formatMoney(language, invoice.total)}</td>
       <td className="status">
