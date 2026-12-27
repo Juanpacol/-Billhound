@@ -22,11 +22,13 @@ It reads four settings when it is built: VITE_API_URL, VITE_COGNITO_AUTHORITY, V
 
 Steps
 
-Step 1: Add web app with typed fake API
+AB#294: Add web app with typed fake API
 
 Create the app with Vite, React 19 and TypeScript 5. Stay on TypeScript 5, because openapi-typescript 7 needs it. Generate the types from openapi.json and commit them.
 
 Write one client interface with two versions, one that calls the API and one that keeps sample data in memory. The samples cover every status and every flag. In the fake, an uploaded invoice moves to InReview after a few seconds.
+
+When openapi.json changes, run npm run types. The tests fail if the types are out of date.
 
 Step 2: Add Spanish and English texts
 

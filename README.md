@@ -18,7 +18,9 @@ In AWS there is private storage for the PDFs, a queue, an empty database, a logi
 
 The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API in AWS checks the login and uses both. Each deploy updates the tables.
 
-Still missing: reading invoices with a model, the web app and the deploy of the worker.
+The web app has only its first page, a plain list of sample invoices.
+
+Still missing: reading invoices with a model, the rest of the web app and the deploy of the worker.
 
 Run the API
 
@@ -37,13 +39,26 @@ INVOICE=http://localhost:3000/invoices/00000000-0000-0000-0000-000000000002
 curl -s $INVOICE | jq '{outcome: "approved", seen: .data}' | curl $INVOICE/decision -H "content-type: application/json" -d @-
 ```
 
+Run the web app
+
+Install Node 24 or newer. The app uses its own sample invoices, so it needs neither the API nor AWS. Open http://localhost:5173 in the browser.
+
+```
+cd app/web
+npm ci
+npm run dev
+```
+
 Run the tests
 
-The infrastructure tests need Node 24. None of these commands touch AWS.
+The web and infrastructure tests need Node 24 or newer. None of these commands touch AWS.
 
 ```
 cd app/backend
 cargo test --workspace
+cd ../web
+npm ci
+npm test
 cd ../../infra
 npm ci
 npm test
@@ -51,7 +66,7 @@ npm test
 
 How it is built
 
-The backend is written in Rust and the infrastructure in TypeScript with AWS CDK. The web app will use React.
+The backend is written in Rust and the infrastructure in TypeScript with AWS CDK. The web app uses React.
 
 The business rules do not know about AWS, the database or the model. That is why the API can run today with everything in memory.
 

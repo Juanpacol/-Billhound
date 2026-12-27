@@ -6,3 +6,4 @@ node_modules/
 *.pyc
 .DS_Store
 app/backend/target/
+app/web/dist/
