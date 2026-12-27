@@ -36,9 +36,9 @@ Keep the texts in two typed files, one for each language, so a missing text fail
 
 Start with the browser language, add a switch and remember the choice. Format dates and amounts with the built-in Intl tools. Amounts arrive in hundredths.
 
-Step 3: Show the invoice list
+AB#296: Show the invoice list
 
-Show the supplier, number, total, status and flags, with a status filter. Show the file name while there is no supplier yet. Refresh every few seconds while an invoice is Pending.
+Show the supplier, number, total, status and flags, with a status filter. Show the file name while there is no supplier yet. Refresh every few seconds while an invoice is Pending, for up to an hour.
 
 If an invoice has been Pending for more than an hour, say that it is taking longer than normal and suggest uploading it again. Use the created time, so no new status is needed.
 
