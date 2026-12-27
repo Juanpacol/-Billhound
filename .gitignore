@@ -7,3 +7,4 @@ node_modules/
 .DS_Store
 app/backend/target/
 app/web/dist/
+app/web/.env.aws
