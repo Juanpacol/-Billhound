@@ -5,6 +5,14 @@ export const es: Texts = {
   loading: "Cargando",
   retry: "Intentar de nuevo",
   cancel: "Cancelar",
+  login: {
+    title: "Iniciar sesión",
+    intro: "Inicia sesión para ver las facturas de tu equipo.",
+    ended: "Tu sesión terminó. Inicia sesión otra vez para continuar.",
+    failed: "No se pudo iniciar sesión. Intenta de nuevo.",
+    button: "Iniciar sesión",
+    logOut: "Cerrar sesión",
+  },
   upload: {
     title: "Subir una factura",
     choose: "Elegir un PDF",

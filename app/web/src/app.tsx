@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { Api, InvoiceStatus } from "./api/api.ts";
+import { Header } from "./header.tsx";
 import { InvoiceList } from "./list/invoice-list.tsx";
 import { Review } from "./review/review.tsx";
 import { useOpenInvoice } from "./route.ts";
-import { LanguageSwitch } from "./texts/language.tsx";
 import { Upload } from "./upload/upload.tsx";
 
-export function App({ api }: { api: Api }) {
+/** Without `onLogOut` there is no login. */
+export function App({ api, onLogOut }: { api: Api; onLogOut?: () => void }) {
   const openInvoice = useOpenInvoice();
   const [uploads, setUploads] = useState(0);
   // It lives here, so the filter is the same after reviewing an invoice.
@@ -19,10 +20,7 @@ export function App({ api }: { api: Api }) {
 
   return (
     <>
-      <header>
-        <h1>Billhound</h1>
-        <LanguageSwitch />
-      </header>
+      <Header onLogOut={onLogOut} />
       <main>
         {openInvoice ? (
           <Review key={openInvoice} api={api} id={openInvoice} />

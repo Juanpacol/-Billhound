@@ -12,21 +12,40 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   unavailable: true,
 };
 
-/** Calls the real API. */
-export function httpApi(baseUrl: string): Api {
+/** The person who logged in. */
+export interface Session {
+  /** The access token, or nothing if the person must log in again. */
+  token(): Promise<string | undefined>;
+  end(): Promise<void>;
+}
+
+/** Calls the real API. The API on a laptop needs no session. */
+export function httpApi(baseUrl: string, session?: Session): Api {
   const base = baseUrl.replace(/\/+$/, "");
 
   async function call<T>(path: string, body?: object): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (session) {
+      const token = await session.token();
+      if (!token) {
+        await session.end();
+        throw new ApiError("unauthorized");
+      }
+      headers.authorization = `Bearer ${token}`;
+    }
+    if (body) {
+      headers["content-type"] = "application/json";
+    }
     const response = await send(
       `${base}${path}`,
-      body && {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      },
+      body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers },
     );
     if (!response.ok) {
-      throw new ApiError(await errorCode(response));
+      const code = await errorCode(response);
+      if (code === "unauthorized") {
+        await session?.end();
+      }
+      throw new ApiError(code);
     }
     return response.json();
   }
@@ -41,7 +60,7 @@ export function httpApi(baseUrl: string): Api {
     getInvoice: (id) => call(invoice(id)),
     createInvoice: (fileName) => call("/invoices", { file_name: fileName }),
     async uploadPdf(uploadUrl, pdf) {
-      // This goes to S3. The link already has the permission.
+      // This goes to S3 without the token. The link already has the permission.
       const response = await send(uploadUrl, {
         method: "PUT",
         headers: { "content-type": "application/pdf" },

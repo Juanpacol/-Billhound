@@ -24,7 +24,9 @@ Open an invoice to see its data, its PDF and the reason of each flag, correct a 
 
 You can also upload a PDF of your own and see it before you send it. With the sample data, nothing leaves the browser and the data it shows is invented.
 
-Still missing: reading invoices with a model, the rest of the web app and the deploy of the worker.
+The web app can also use the API in AWS, with the Cognito login. The full flow there is not tested with a real user yet.
+
+Still missing: reading invoices with a model, the deploy of the worker and a public address for the web app.
 
 Run the API
 
@@ -51,6 +53,19 @@ Install Node 24 or newer. The app uses its own sample invoices, so it needs neit
 cd app/web
 npm ci
 npm run dev
+```
+
+To use the API in AWS, log in with the AWS CLI and write its addresses to a file that git ignores. You need jq and a Cognito user. Without the worker, an uploaded invoice stays as Reading.
+
+```
+cd app/web
+aws cloudformation describe-stacks --region us-east-1 --stack-name Billhound | jq -r '
+  .Stacks[0].Outputs | map({(.OutputKey): .OutputValue}) | add |
+  "VITE_API_URL=\(.ApiUrl)",
+  "VITE_COGNITO_AUTHORITY=\(.LoginAuthority)",
+  "VITE_COGNITO_CLIENT_ID=\(.WebClientId)",
+  "VITE_COGNITO_DOMAIN=\(.LoginDomain)"' > .env.aws
+npm run dev -- --mode aws
 ```
 
 Run the tests

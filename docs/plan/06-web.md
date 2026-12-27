@@ -64,7 +64,7 @@ AB#299: Let the analyst correct a misread field
 
 Let the analyst edit the invoice data next to the PDF while it is InReview. After saving, show the new flags. If the API returns conflict, reload the invoice and explain that someone else changed it. Mark each corrected field with the value the model read, who changed it and when.
 
-Step 7: Log in with Cognito
+AB#300: Log in with Cognito
 
 Use the Cognito login page with the authorization code flow and PKCE, through the react-oidc-context library. Send the access token to the API, not the ID token, because the API reads the username from it.
 

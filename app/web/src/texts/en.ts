@@ -5,6 +5,14 @@ export const en: Texts = {
   loading: "Loading",
   retry: "Try again",
   cancel: "Cancel",
+  login: {
+    title: "Log in",
+    intro: "Log in to see the invoices of your team.",
+    ended: "Your session ended. Log in again to continue.",
+    failed: "The login did not work. Try again.",
+    button: "Log in",
+    logOut: "Log out",
+  },
   upload: {
     title: "Upload an invoice",
     choose: "Choose a PDF",

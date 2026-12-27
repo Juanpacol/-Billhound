@@ -6,6 +6,14 @@ export interface Texts {
   loading: string;
   retry: string;
   cancel: string;
+  login: {
+    title: string;
+    intro: string;
+    ended: string;
+    failed: string;
+    button: string;
+    logOut: string;
+  };
   upload: {
     title: string;
     choose: string;
