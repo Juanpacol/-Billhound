@@ -30,7 +30,7 @@ Write one client interface with two versions, one that calls the API and one tha
 
 When openapi.json changes, run npm run types. The tests fail if the types are out of date.
 
-Step 2: Add Spanish and English texts
+AB#295: Add Spanish and English texts
 
 Keep the texts in two typed files, one for each language, so a missing text fails the build. No translation library is needed.
 
