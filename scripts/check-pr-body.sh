@@ -16,9 +16,10 @@ for name in "What" "How to test" "Ticket"; do
   fi
 done
 
-number=${2:-'[1-9][0-9]*'}
-if ! section "Ticket" | grep -Eq "AB#$number([^0-9]|$)"; then
-  echo "PR description: \"## Ticket\" must contain AB#${2:-<number>}." >&2
+# Without a user story, the section says None.
+if [ -n "$2" ]; then expected="AB#$2"; else expected=None; fi
+if ! section "Ticket" | grep -Eq "$expected([^0-9]|$)"; then
+  echo "PR description: \"## Ticket\" must contain $expected." >&2
   status=1
 fi
 exit $status

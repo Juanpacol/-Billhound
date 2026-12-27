@@ -158,9 +158,9 @@ The cloud is not in the first version. It could return later for a single messag
 
 Gemma 3 270M is smaller, at about 304 MB. We left it out because it is more limited and has a reported fault with the graphics processor.
 
-What happens to the current code
+What happened to the invoice code
 
-The first version does not need the Rust backend, the React web app or the AWS services of the invoice product. We should decide what to remove only after this design is approved.
+This app does not need the Rust backend, the React web app or the AWS services of the invoice product. That code moved to its own repository, called Kelvora.
 
 What to test first
 
