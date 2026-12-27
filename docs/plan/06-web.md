@@ -44,7 +44,7 @@ If an invoice has been Pending for more than an hour, say that it is taking long
 
 Include the empty, loading and error states. Translate error codes from the API and never show raw errors.
 
-Step 4: Upload an invoice PDF
+AB#297: Upload an invoice PDF
 
 Ask the API for an upload URL, then send the file straight to it with PUT. Accept only PDF files up to 10 MB. Show the PDF on screen before sending it, so the analyst can see it is the right file. Do not send the login token to S3.
 
