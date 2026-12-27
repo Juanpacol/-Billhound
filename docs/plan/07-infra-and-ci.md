@@ -124,9 +124,9 @@ A script lists the libraries that billhound-domain uses, with cargo tree. It fai
 
 An allowed list is safer than a blocked list, because a new AWS, SQL or HTTP library fails without anyone having to name it.
 
-Step 14: Test the web app in CI
+AB#301: Test the web app in CI
 
-Run the tests and the build of app/web on every pull request, once the folder exists.
+Run the tests and the build of app/web on every pull request.
 
 Done when
 
