@@ -48,12 +48,21 @@ export interface Texts {
     pdf: string;
     noPdf: string;
   };
-  field: Record<keyof InvoiceData, string>;
+  field: Record<keyof InvoiceData | "currency", string>;
   /** Why an invoice has a flag. */
   reason: Record<DuplicateReason, string> & {
     seeOther: string;
     previousAccount: (account: string) => string;
     median: (amount: string) => string;
+  };
+  correction: {
+    edit: string;
+    save: string;
+    saved: string;
+    required: string;
+    invalid: Record<"total" | "currency", string>;
+    /** What the model read, and who corrected it. */
+    mark: (read: string, analyst: string, moment: string) => string;
   };
   decision: {
     approve: string;

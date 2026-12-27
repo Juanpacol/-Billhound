@@ -1,17 +1,35 @@
-import type { InvoiceData } from "../api/api.ts";
-import { formatDate, formatMoney } from "../texts/format.ts";
+import type { InvoiceData, InvoiceDetail } from "../api/api.ts";
+import { formatDate, formatMoment, formatMoney } from "../texts/format.ts";
 import { type Language, useLanguage } from "../texts/language.tsx";
 
 const FIELDS = ["supplier_name", "supplier_tax_id", "invoice_number", "issue_date", "total", "bank_account"] as const;
 
-export function Fields({ data }: { data: InvoiceData }) {
+type Field = (typeof FIELDS)[number];
+type Corrections = InvoiceDetail["corrections"];
+
+/** Marks each corrected field with what the model read and who changed it. */
+export function Fields({ data, corrections }: { data: InvoiceData; corrections: Corrections }) {
   const { language, texts } = useLanguage();
+
+  function mark(field: Field): string | undefined {
+    const text = (data: InvoiceData) => show(language, data, field) ?? texts.review.noAccount;
+    const read = corrections[0]?.before;
+    const last = corrections.findLast(({ before, after }) => text(before) !== text(after));
+    if (!read || !last || text(read) === text(data)) {
+      return undefined;
+    }
+    return texts.correction.mark(text(read), last.analyst, formatMoment(language, last.corrected_at));
+  }
+
   return (
     <dl>
       {FIELDS.map((field) => (
         <div key={field}>
           <dt>{texts.field[field]}</dt>
-          <dd>{show(language, data, field) ?? texts.review.noAccount}</dd>
+          <dd>
+            {show(language, data, field) ?? texts.review.noAccount}
+            {mark(field) && <p className="mark">{mark(field)}</p>}
+          </dd>
         </div>
       ))}
     </dl>
@@ -39,7 +57,7 @@ export function Changes({ before, after }: { before: InvoiceData; after: Invoice
 }
 
 /** Only the bank account can be missing. */
-function show(language: Language, data: InvoiceData, field: (typeof FIELDS)[number]): string | null | undefined {
+function show(language: Language, data: InvoiceData, field: Field): string | null | undefined {
   switch (field) {
     case "total":
       return formatMoney(language, data.total);

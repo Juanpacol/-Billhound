@@ -20,7 +20,7 @@ The code that saves invoices in that database and PDFs in that storage is writte
 
 The web app shows the list of sample invoices in Spanish or English, with their status and flags. It has a status filter and refreshes by itself while an invoice is being read.
 
-Open an invoice to see its data, its PDF and the reason of each flag, and approve or reject it. The sample invoices have no PDF yet.
+Open an invoice to see its data, its PDF and the reason of each flag, correct a misread field, and approve or reject it. The sample invoices have no PDF yet.
 
 You can also upload a PDF of your own and see it before you send it. With the sample data, nothing leaves the browser and the data it shows is invented.
 

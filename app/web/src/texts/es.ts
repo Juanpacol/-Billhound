@@ -33,8 +33,8 @@ export const es: Texts = {
   review: {
     title: "Revisar factura",
     back: "Volver a la lista",
-    alreadyDecided: "Esta factura ya tenía una decisión. La tuya no se guardó.",
-    changed: "Otra persona cambió esta factura, así que tu decisión no se guardó. Revísala y decide de nuevo.",
+    alreadyDecided: "Esta factura ya tenía una decisión. Lo que enviaste no se guardó.",
+    changed: "Otra persona cambió esta factura, así que lo que enviaste no se guardó. Revisa los datos nuevos e intenta otra vez.",
     decided: {
       approved: (analyst, moment) => `Aprobada por ${analyst} el ${moment}.`,
       rejected: (analyst, moment) => `Rechazada por ${analyst} el ${moment}.`,
@@ -58,6 +58,7 @@ export const es: Texts = {
     invoice_number: "Número",
     issue_date: "Fecha",
     total: "Total",
+    currency: "Moneda",
     bank_account: "Cuenta bancaria",
   },
   reason: {
@@ -66,6 +67,17 @@ export const es: Texts = {
     seeOther: "Ver la otra factura",
     previousAccount: (account) => `La última factura aprobada de este proveedor usó la cuenta ${account}.`,
     median: (amount) => `El total es más de tres veces el habitual. La mediana de las facturas aprobadas de este proveedor es ${amount}.`,
+  },
+  correction: {
+    edit: "Corregir los datos",
+    save: "Guardar",
+    saved: "Corrección guardada. Las alertas se revisaron otra vez.",
+    required: "Este campo falta o no es válido.",
+    invalid: {
+      total: "Escribe el total como 1234,56, sin separador de miles.",
+      currency: "Escribe las tres letras de la moneda, como EUR.",
+    },
+    mark: (read, analyst, moment) => `El modelo leyó: ${read}. Corregido por ${analyst} el ${moment}.`,
   },
   decision: {
     approve: "Aprobar",
