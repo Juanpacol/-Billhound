@@ -38,7 +38,7 @@ Invoices are uploaded to S3, wait in an SQS queue and are processed by a Lambda 
 
 The web app calls an API on Lambda through API Gateway. Users log in with Cognito. Secrets are kept in SSM Parameter Store and logs go to CloudWatch.
 
-The web app is published with Amplify. Everything else is deployed with AWS CDK and GitHub Actions.
+The web app is published with Amplify. Everything is deployed with AWS CDK and GitHub Actions.
 
 Commands
 

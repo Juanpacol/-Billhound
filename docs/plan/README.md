@@ -62,7 +62,6 @@ app/web/                       block 6
 fixtures/                      block 5
 infra/                         block 7
 .github/, scripts/             block 7
-amplify.yml                    block 7
 docs/spikes/dsql.md            block 4
 docs/spikes/muse-spark.md      block 5
 docs/aws-teardown.md           block 7

@@ -47,6 +47,15 @@ export class GithubStack extends Stack {
       }),
     );
 
+    // The web app is uploaded after each deploy. This account has only our app.
+    deployRole.addToPolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: ["amplify:CreateDeployment", "amplify:StartDeployment", "amplify:GetJob"],
+        resources: [`arn:aws:amplify:${this.region}:${this.account}:apps/*`],
+      }),
+    );
+
     // Pull requests can only read the templates of our stacks, to show the diff.
     new Role(this, "DiffRole", {
       roleName: "billhound-github-diff",
