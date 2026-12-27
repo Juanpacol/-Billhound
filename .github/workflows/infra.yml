@@ -1,9 +1,12 @@
 name: infra
 
+# Other changes, like documents, do not touch the published app.
 on:
   pull_request:
+    paths: [app/backend/**, infra/**, .github/workflows/infra.yml]
   push:
     branches: [main]
+    paths: [app/**, infra/**, scripts/publish-web.sh, .github/workflows/infra.yml]
 
 permissions:
   contents: read

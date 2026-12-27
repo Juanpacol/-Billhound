@@ -119,10 +119,10 @@ Failed files: the analyst sees the failure and uploads the file again as a new i
 
 Users: an administrator creates them in Cognito with a readable username. There is no sign-up and there are no roles, so every user is an analyst.
 
-Environments: one AWS environment in us-east-1, deployed on each merge to main. Tests against real DSQL use a separate throwaway cluster.
+Environments: one AWS environment in us-east-1, deployed on each merge to main that changes the app or the infrastructure. Tests against real DSQL use a separate throwaway cluster.
 
 Database access: the Lambda functions use the DSQL admin role. This is acceptable for a demo with synthetic data, not for real use.
 
 CDK language: TypeScript, because CDK has no official Rust support and the team already uses TypeScript.
 
-CI checks: every pull request runs formatting, lint, tests and the domain check for the backend. The web app gets its own tests later.
+CI checks: only backend-test and web-test block a merge, because the project still changes a lot. The infrastructure and naming checks only warn. Make them block again, and ask for one approval, when the team joins.

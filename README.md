@@ -14,7 +14,7 @@ The code that processes an uploaded invoice is written and tested. It checks the
 
 The first flags you see are part of the sample data. When you correct an invoice, the real rules run.
 
-In AWS there is private storage for the PDFs, a queue, an empty database, a login with Cognito, the API and the web app on Amplify. They deploy on each merge to main.
+In AWS there is private storage for the PDFs, a queue, an empty database, a login with Cognito, the API and the web app on Amplify. They deploy on each merge to main that changes the app or the infrastructure.
 
 The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API in AWS checks the login and uses both. Each deploy updates the tables.
 

@@ -132,6 +132,10 @@ AB#301: Test the web app in CI
 
 Run the tests and the build of app/web on every pull request.
 
+AB#303: Keep only the basic checks
+
+Only backend-test and web-test block a merge. The infrastructure checks run when the backend or infra/ changes. A deploy still needs infra-test to pass.
+
 Done when
 
 A test branch that adds sqlx to the domain fails in CI. A merge to main deploys without manual steps. A call to the API without a token returns 401.
