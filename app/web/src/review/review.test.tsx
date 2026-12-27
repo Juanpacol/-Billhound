@@ -16,6 +16,12 @@ const CLEAN = 5;
 const id = (number: number) => `00000000-0000-0000-0000-${String(number).padStart(12, "0")}`;
 const click = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
 
+/** Replaces the text of a field. */
+async function write(label: string, text: string) {
+  await userEvent.clear(screen.getByLabelText(label));
+  await userEvent.type(screen.getByLabelText(label), text);
+}
+
 beforeEach(() => localStorage.setItem("billhound-language", "en"));
 afterEach(() => {
   cleanup();
@@ -115,6 +121,84 @@ test("a change by someone else is shown before deciding again", async () => {
   await click("Yes, approve");
   expect(await screen.findByText(/^Approved by /)).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a correction shows the new flags and what the model read", async () => {
+  open(DUPLICATE);
+  await click("Correct the data");
+  expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  await write("Number", "P-2026-010");
+  await write("Total", "250.5");
+  await click("Save");
+
+  expect(await screen.findByText(/^Correction saved/)).toBeTruthy();
+  expect(screen.getByText(/has no flags/)).toBeTruthy();
+  expect(screen.getByText("€250.50")).toBeTruthy();
+  expect(screen.getByText(/^The model read: P2026\/001\. Corrected by local-analyst on /)).toBeTruthy();
+  expect(screen.getByText(/^The model read: €242\.00\. /)).toBeTruthy();
+  expect(screen.getAllByText(/^The model read/)).toHaveLength(2);
+
+  // A second correction still shows what the model read, not the first correction.
+  await click("Correct the data");
+  await write("Number", "P-2026-011");
+  await click("Save");
+  expect(await screen.findByText("P-2026-011")).toBeTruthy();
+  expect(screen.getByText(/^The model read: P2026\/001\. /)).toBeTruthy();
+
+  // With the first values again, there is nothing to mark in that field.
+  await click("Correct the data");
+  await write("Number", "P2026/001");
+  await click("Save");
+  expect(await screen.findByText("P2026/001")).toBeTruthy();
+  expect(screen.getAllByText(/^The model read/)).toHaveLength(1);
+});
+
+test("a correction with wrong data stays in the form", async () => {
+  const api = open(CLEAN);
+  const correct = vi.spyOn(api, "correctInvoice");
+  await click("Correct the data");
+  await write("Total", "1,234.56");
+  await click("Save");
+  expect(screen.getByText(/without thousands separators/)).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByLabelText("Total"));
+  expect(correct).not.toHaveBeenCalled();
+
+  await write("Total", "1234.56");
+  await click("Save");
+  expect(await screen.findByText("£1,234.56")).toBeTruthy();
+});
+
+test("saving without changes sends nothing", async () => {
+  const api = open(CLEAN);
+  const correct = vi.spyOn(api, "correctInvoice");
+  await click("Correct the data");
+  await click("Save");
+  expect(await screen.findByRole("button", { name: "Approve" })).toBeTruthy();
+  expect(correct).not.toHaveBeenCalled();
+});
+
+test("a correction on outdated data is not saved and shows what changed", async () => {
+  const api = open(CLEAN);
+  await click("Correct the data");
+  const { data } = await api.getInvoice(id(CLEAN));
+  await api.correctInvoice(id(CLEAN), data!, { ...data!, invoice_number: "7782" });
+
+  await write("Number", "9999");
+  await click("Save");
+  expect((await screen.findByRole("alert")).querySelector("li")!.textContent).toBe("Number: 7781 7782");
+  expect((await api.getInvoice(id(CLEAN))).data!.invoice_number).toBe("7782");
+});
+
+test("a correction after a decision is not saved", async () => {
+  const api = open(CLEAN);
+  await click("Correct the data");
+  const { data } = await api.getInvoice(id(CLEAN));
+  await api.decideInvoice(id(CLEAN), { outcome: "approved", seen: data! });
+
+  await write("Number", "9999");
+  await click("Save");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/already decided/);
+  expect(screen.queryByRole("button", { name: "Correct the data" })).toBeNull();
 });
 
 test("if the service fails, the form stays with the note", async () => {

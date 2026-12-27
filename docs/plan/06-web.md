@@ -60,7 +60,7 @@ Send the data on the screen with the decision. If the API returns conflict, relo
 
 For a Failed invoice, show the reason and suggest uploading it again. Show invoice text as plain text only, never as HTML.
 
-Step 6: Let the analyst correct a misread field
+AB#299: Let the analyst correct a misread field
 
 Let the analyst edit the invoice data next to the PDF while it is InReview. After saving, show the new flags. If the API returns conflict, reload the invoice and explain that someone else changed it. Mark each corrected field with the value the model read, who changed it and when.
 

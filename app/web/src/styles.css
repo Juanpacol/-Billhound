@@ -52,6 +52,7 @@ h2 {
 button,
 select,
 textarea,
+.correction input,
 .choose span {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--quiet);
@@ -92,7 +93,8 @@ input:focus-visible + span {
 }
 
 .upload [role="alert"],
-.review p[role="alert"] {
+.review p[role="alert"],
+.wrong {
   color: var(--bad);
 }
 
@@ -339,6 +341,34 @@ dd {
 
 .note {
   white-space: pre-wrap;
+}
+
+.mark {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.edit {
+  margin-top: 0.75rem;
+}
+
+.correction > div:not(.actions) {
+  margin-bottom: 0.75rem;
+}
+
+.correction input {
+  display: block;
+  width: 100%;
+}
+
+.correction input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.wrong {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
 }
 
 ins {

@@ -4,9 +4,11 @@ import { ErrorMessage } from "../error-message.tsx";
 import { LIST_LINK } from "../route.ts";
 import { formatMoment } from "../texts/format.ts";
 import { useLanguage } from "../texts/language.tsx";
+import { CorrectionForm } from "./correction-form.tsx";
 import { DecisionForm } from "./decision-form.tsx";
 import { Changes, Fields } from "./fields.tsx";
 import { FlagReason } from "./flag-reason.tsx";
+import type { FormProps, OutdatedCode } from "./send.ts";
 
 /** One invoice, with what the analyst needs to decide. */
 export function Review({ api, id }: { api: Api; id: string }) {
@@ -56,20 +58,28 @@ interface InvoiceProps {
 
 function Invoice({ api, invoice, onChange }: InvoiceProps) {
   const { language, texts } = useLanguage();
-  /** Why the last decision was not saved, with the data that was on the screen. */
-  const [outdated, setOutdated] = useState<{ code: "wrong_status" | "conflict"; seen: InvoiceData }>();
-  const { data, decision, failure, flags, status } = invoice;
+  /** Why nothing was saved, with the data that was on the screen. */
+  const [outdated, setOutdated] = useState<{ code: OutdatedCode; seen: InvoiceData }>();
+  const [editing, setEditing] = useState(false);
+  const [corrected, setCorrected] = useState(false);
+  const { corrections, data, decision, failure, flags, status } = invoice;
 
   /** Someone else changed the invoice first, so the page shows the current one. */
-  async function reload(code: "wrong_status" | "conflict", seen: InvoiceData) {
+  async function reload(code: OutdatedCode, seen: InvoiceData) {
     onChange(await api.getInvoice(invoice.id));
     setOutdated({ code, seen });
+    setCorrected(false);
   }
 
-  function decided(invoice: InvoiceDetail) {
+  function saved(invoice: InvoiceDetail) {
     setOutdated(undefined);
+    // Only a correction leaves the invoice in review.
+    setCorrected(invoice.status === "in_review");
     onChange(invoice);
   }
+
+  const form: FormProps | undefined =
+    status === "in_review" && data ? { id: invoice.id, seen: data, onSaved: saved, onOutdated: reload } : undefined;
 
   return (
     <div className="review">
@@ -101,6 +111,11 @@ function Invoice({ api, invoice, onChange }: InvoiceProps) {
 
         {data && (
           <>
+            {corrected && (
+              <p className="notice" role="status">
+                {texts.correction.saved}
+              </p>
+            )}
             <h3>{texts.review.flags}</h3>
             {flags.length === 0 && <p>{texts.review.noFlags}</p>}
             <ul className="reasons">
@@ -111,11 +126,21 @@ function Invoice({ api, invoice, onChange }: InvoiceProps) {
               ))}
             </ul>
             <h3>{texts.review.data}</h3>
-            <Fields data={data} />
+            {form && editing ? (
+              <CorrectionForm api={api} {...form} onClose={() => setEditing(false)} />
+            ) : (
+              <Fields data={data} corrections={corrections} />
+            )}
           </>
         )}
-        {status === "in_review" && data && (
-          <DecisionForm api={api} id={invoice.id} seen={data} onDecided={decided} onOutdated={reload} />
+        {/* Nobody decides while there are changes that are not saved. */}
+        {form && !editing && (
+          <>
+            <button type="button" className="edit" onClick={() => setEditing(true)}>
+              {texts.correction.edit}
+            </button>
+            <DecisionForm api={api} {...form} />
+          </>
         )}
       </div>
       {status !== "pending" && <Pdf url={invoice.pdf_url} />}

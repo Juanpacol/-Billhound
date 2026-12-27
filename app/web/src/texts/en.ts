@@ -33,8 +33,8 @@ export const en: Texts = {
   review: {
     title: "Review invoice",
     back: "Back to the list",
-    alreadyDecided: "This invoice was already decided. Your decision was not saved.",
-    changed: "Someone else changed this invoice, so your decision was not saved. Check it and decide again.",
+    alreadyDecided: "This invoice was already decided. What you sent was not saved.",
+    changed: "Someone else changed this invoice, so what you sent was not saved. Check the new data and try again.",
     decided: {
       approved: (analyst, moment) => `Approved by ${analyst} on ${moment}.`,
       rejected: (analyst, moment) => `Rejected by ${analyst} on ${moment}.`,
@@ -58,6 +58,7 @@ export const en: Texts = {
     invoice_number: "Number",
     issue_date: "Date",
     total: "Total",
+    currency: "Currency",
     bank_account: "Bank account",
   },
   reason: {
@@ -66,6 +67,17 @@ export const en: Texts = {
     seeOther: "See the other invoice",
     previousAccount: (account) => `The last approved invoice of this supplier used the account ${account}.`,
     median: (amount) => `The total is more than three times the usual one. The median of the approved invoices of this supplier is ${amount}.`,
+  },
+  correction: {
+    edit: "Correct the data",
+    save: "Save",
+    saved: "Correction saved. The flags were checked again.",
+    required: "This field is missing or not valid.",
+    invalid: {
+      total: "Write the total like 1234.56, without thousands separators.",
+      currency: "Write the three letters of the currency, like EUR.",
+    },
+    mark: (read, analyst, moment) => `The model read: ${read}. Corrected by ${analyst} on ${moment}.`,
   },
   decision: {
     approve: "Approve",
