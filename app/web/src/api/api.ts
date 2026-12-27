@@ -3,12 +3,15 @@ import type { components } from "./schema.ts";
 type Schemas = components["schemas"];
 export type CreateInvoiceResponse = Schemas["CreateInvoiceResponse"];
 export type DecisionRequest = Schemas["DecisionRequest"];
+export type DuplicateReason = Schemas["DuplicateReasonDto"];
 export type ErrorCode = Schemas["ErrorCode"];
+export type FailureReason = Schemas["FailureReasonDto"];
 export type Flag = Schemas["FlagDto"];
 export type InvoiceData = Schemas["InvoiceDataDto"];
 export type InvoiceDetail = Schemas["InvoiceDetail"];
 export type InvoiceStatus = Schemas["InvoiceStatusDto"];
 export type InvoiceSummary = Schemas["InvoiceSummary"];
+export type Outcome = Schemas["OutcomeDto"];
 
 /** What the screens need from the backend. Every method can throw an ApiError. */
 export interface Api {

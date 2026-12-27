@@ -51,6 +51,7 @@ h2 {
 
 button,
 select,
+textarea,
 .choose span {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--quiet);
@@ -90,7 +91,8 @@ input:focus-visible + span {
   margin: 0.5rem 0;
 }
 
-.upload [role="alert"] {
+.upload [role="alert"],
+.review p[role="alert"] {
   color: var(--bad);
 }
 
@@ -99,7 +101,7 @@ input:focus-visible + span {
   font-size: 0.875rem;
 }
 
-.upload iframe {
+iframe {
   width: 100%;
   height: 60vh;
   border: 1px solid var(--line);
@@ -267,8 +269,95 @@ th {
   margin: 0;
 }
 
+.review {
+  display: grid;
+  grid-template-columns: minmax(20rem, 2fr) 3fr;
+  gap: 2rem;
+}
+
+.review iframe {
+  height: 80vh;
+}
+
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+h2:focus {
+  outline: none;
+}
+
+a {
+  color: var(--accent);
+}
+
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons p {
+  margin: 0.125rem 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+dt {
+  color: var(--quiet);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  overflow-wrap: anywhere;
+}
+
+.notice p,
+.notice ul {
+  margin: 0 0 0.5rem;
+}
+
+.note {
+  white-space: pre-wrap;
+}
+
+ins {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
 /* On a phone each invoice is a block, with the total next to the supplier. */
 @media (max-width: 44rem) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   thead {
     position: absolute;
     width: 1px;

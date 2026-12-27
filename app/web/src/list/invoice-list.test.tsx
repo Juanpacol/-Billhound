@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { type Api, ApiError, type InvoiceSummary } from "../api/api.ts";
+import { type Api, ApiError, type InvoiceStatus, type InvoiceSummary } from "../api/api.ts";
 import { fakeApi } from "../api/fake.ts";
 import { LanguageProvider } from "../texts/language.tsx";
 import { InvoiceList } from "./invoice-list.tsx";
@@ -13,10 +14,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function List({ api }: { api: Api }) {
+  const [status, setStatus] = useState<InvoiceStatus>();
+  return <InvoiceList api={api} status={status} onFilter={setStatus} />;
+}
+
 function open(listInvoices: Api["listInvoices"] = fakeApi().listInvoices) {
   render(
     <LanguageProvider>
-      <InvoiceList api={{ ...fakeApi(), listInvoices }} />
+      <List api={{ ...fakeApi(), listInvoices }} />
     </LanguageProvider>,
   );
 }

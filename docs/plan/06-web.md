@@ -50,9 +50,9 @@ Ask the API for an upload URL, then send the file straight to it with PUT. Accep
 
 If the upload fails, tell the user and let them start again. That creates a new invoice.
 
-Step 5: Review an invoice and decide
+AB#298: Review an invoice and decide
 
-Show the invoice data, a link to the PDF, and each flag in plain words with the reason: the matching invoice, the previous account or the median. A flag is a warning, so never call it fraud.
+Show the invoice data, the PDF, and each flag in plain words with the reason: the matching invoice, the previous account or the median. A flag is a warning, so never call it fraud.
 
 Approve and Reject both ask for confirmation, with an optional note. After the decision, show who decided and when. If the API returns wrong_status, reload the invoice and explain that it was already decided.
 
