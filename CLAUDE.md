@@ -58,6 +58,32 @@ Each message gets one of three results: likely fraud, suspicious, or no warning 
 
 The app also has basic help that needs neither Gemma nor the internet: check a message, what to do after opening a link or sharing data, and how to contact the bank.
 
+Architecture
+
+There are two modules. The domain module is plain Kotlin and holds the rules, the signs and the result. It cannot use Android, so its tests run on a computer in seconds. The app module holds everything that needs Android.
+
+The domain defines what it needs, like a classifier, and the app provides it. Dependencies point to the domain. The part that runs Gemma receives a finished result and has no way to change it.
+
+The receiver has about 10 seconds, so it only calls the domain and shows the notification. The screens use Compose, with a ViewModel that exposes one state. Create the objects by hand, without a library, while the app is small.
+
+Folders
+
+Create each folder when its first code arrives. The first test app only needs receiver and ui.
+
+```
+android/
+  domain/
+  app/
+    receiver/
+    classifier/
+    assistant/
+    settings/
+    ui/
+training/
+docs/
+scripts/
+```
+
 Design rules
 
 The rules and the classifier decide the result. Gemma only explains it and can never change it. Everything must work on a phone without Gemma.
@@ -76,7 +102,7 @@ The base app without Gemma stays under 60 MB. The classifier takes less than one
 
 Test this first
 
-Do not build the full app before these answers. First, check on real phones that an app with the assistant role receives messages while closed, on Android 10, a recent version and Android 17.
+docs/experiments.md explains how to run each test. Do not build the full app before these answers. First, check on real phones that an app with the assistant role receives messages while closed, on Android 10, a recent version and Android 17.
 
 Then train the simplest classifier and measure both kinds of error in Spanish and English, with real messages it has never seen. Ask Google about the assistant role and the spam detection exception.
 

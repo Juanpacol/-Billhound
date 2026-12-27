@@ -14,7 +14,7 @@ Status
 
 There is no code yet. The idea is in docs/proposal/Proposal.md and the technology in docs/proposal/Design.md. Nothing has been tested on a phone.
 
-The first step is a small test app. It must show that Android lets Billhound receive text messages while it is closed. Google must also accept this use, because the main function depends on it.
+The first step is a small test app. It must show that Android lets Billhound receive text messages while it is closed. Google must also accept this use, because the main function depends on it. docs/experiments.md explains how to test it.
 
 Start working
 
