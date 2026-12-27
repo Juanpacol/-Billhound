@@ -91,4 +91,4 @@ The business rules do not know about AWS, the database or the model. That is why
 
 Read more
 
-CLAUDE.md has the architecture and the rules of the project. docs/decisions.md explains the main choices and what we gave up. docs/plan/README.md has the work plan. app/backend/contracts/openapi.json describes the API.
+CLAUDE.md has the architecture and the rules of the project. docs/decisions.md explains the main choices and what we gave up. docs/plan/README.md has the work plan. docs/aws-teardown.md explains how to delete everything from AWS. app/backend/contracts/openapi.json describes the API.

@@ -6,7 +6,7 @@ Everything that runs in AWS, the CI checks and the automatic deploy.
 
 Owns
 
-The folders infra/, .github/ and scripts/, amplify.yml in the root and docs/aws-teardown.md. The existing conventions check and its scripts now belong here too. Do not loosen them.
+The folders infra/, .github/ and scripts/, and docs/aws-teardown.md. The existing conventions check and its scripts now belong here too. Do not loosen them.
 
 Depends on
 
@@ -108,9 +108,9 @@ Add a CloudWatch alarm for messages in the dead-letter queue and for API errors,
 
 The invoices in the dead-letter queue stay Pending. Fix the cause and send the messages back to the main queue. The worker handles repeated messages safely.
 
-The steps below without a number have no user story yet. The teardown guide can be written at any time. The start command needs the first steps of blocks 3 and 6, and the web tests need app/web.
+The step below without a number has no user story yet.
 
-Step 12: Write the AWS teardown guide
+AB#302: Write the AWS teardown guide
 
 Write docs/aws-teardown.md, with the steps to delete everything and stop all charges. Include turning off DSQL deletion protection and emptying the bucket, because both block a normal delete. End with how to check that nothing is left.
 
