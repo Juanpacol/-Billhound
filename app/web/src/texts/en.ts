@@ -3,6 +3,20 @@ import type { Texts } from "./texts.ts";
 export const en: Texts = {
   language: "Language",
   loading: "Loading",
+  list: {
+    title: "Invoices",
+    filter: "Show",
+    all: "All",
+    supplier: "Supplier",
+    number: "Number",
+    total: "Total",
+    status: "Status",
+    flags: "Flags",
+    late: "This is taking longer than normal. Try uploading it again.",
+    empty: "There are no invoices yet.",
+    noneWithStatus: "No invoices have this status.",
+    retry: "Try again",
+  },
   status: {
     pending: "Reading",
     in_review: "To review",

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { fakeApi } from "./api/fake.ts";
 import { httpApi } from "./api/http.ts";
 import { App } from "./app.tsx";
+import "./styles.css";
 import { LanguageProvider } from "./texts/language.tsx";
 
 const url: string | undefined = import.meta.env.VITE_API_URL;

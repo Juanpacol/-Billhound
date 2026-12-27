@@ -4,6 +4,20 @@ import type { ErrorCode, Flag, InvoiceStatus } from "../api/api.ts";
 export interface Texts {
   language: string;
   loading: string;
+  list: {
+    title: string;
+    filter: string;
+    all: string;
+    supplier: string;
+    number: string;
+    total: string;
+    status: string;
+    flags: string;
+    late: string;
+    empty: string;
+    noneWithStatus: string;
+    retry: string;
+  };
   status: Record<InvoiceStatus, string>;
   flag: Record<Flag["type"], string>;
   error: Record<ErrorCode, string>;
