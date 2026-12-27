@@ -11,13 +11,18 @@ use billhound_domain::{
 use billhound_dsql::{DsqlRepository, migrate};
 use billhound_fakes::{FakeReader, FakeStorage, check_repository};
 use chrono::{DateTime, SubsecRound, Utc};
+use tokio::sync::OnceCell;
 
 fn endpoint() -> String {
     env::var("DSQL_TEST_ENDPOINT").expect("set DSQL_TEST_ENDPOINT to a throwaway cluster")
 }
 
+/// Updates the tables only once. DSQL can reject a save soon after that.
 async fn repository() -> DsqlRepository {
-    migrate(&endpoint()).await.unwrap();
+    static TABLES: OnceCell<()> = OnceCell::const_new();
+    TABLES
+        .get_or_init(async || migrate(&endpoint()).await.unwrap())
+        .await;
     DsqlRepository::connect(&endpoint()).await.unwrap()
 }
 
