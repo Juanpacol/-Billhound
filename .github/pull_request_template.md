@@ -1,4 +1,4 @@
-<!-- Title: AB#<number>: <feature>. Write in English, in short plain sentences. -->
+<!-- Title: <feature>, or AB#<number>: <feature> if it has a user story. Write in English, in short plain sentences. -->
 
 ## What
 
@@ -10,4 +10,4 @@
 
 ## Ticket
 
-<!-- AB#<number> -->
+<!-- AB#<number>, or None. -->

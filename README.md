@@ -1,94 +1,31 @@
 Billhound
 
-Billhound helps a company check supplier invoices before paying them. It reads each invoice, warns about possible fraud and leaves the decision to a person.
+Billhound is an Android app that warns people about fraudulent text messages, in Spanish and English. It shows the warning signs in simple words, and the person always decides.
 
-It looks for three things: duplicate invoices, a change of bank account and unusual amounts. It is a demo in Spanish and English, and all its data is invented.
+What it will do
+
+The app checks each text message when it arrives, on the phone and without sending it anywhere. If it finds warning signs, it shows a notification. One tap explains the signs and suggests what to do next.
+
+The user keeps their usual messaging app. They can also check a message by hand, see what to do after opening a link or sharing data, and learn how to contact their bank safely.
+
+On phones with enough capacity, the user can add an optional assistant that answers questions about the warning.
 
 Status
 
-The project is in progress. This section says what works today.
+There is no code yet. The idea is in docs/proposal/Proposal.md and the technology in docs/proposal/Design.md. Nothing has been tested on a phone.
 
-The API runs on a laptop with sample invoices. It can list invoices, show one, create an upload, correct a misread field and record the decision of an analyst. Every correction and decision keeps who made it and when.
+The first step is a small test app. It must show that Android lets Billhound receive text messages while it is closed. Google must also accept this use, because the main function depends on it. docs/experiments.md explains how to test it.
 
-The code that processes an uploaded invoice is written and tested. It checks the data, runs the three fraud rules and saves the result. The worker calls it when a file arrives, but the worker cannot run yet without the real services.
+Start working
 
-The first flags you see are part of the sample data. When you correct an invoice, the real rules run.
-
-In AWS there is private storage for the PDFs, a queue, an empty database, a login with Cognito, the API and the web app on Amplify. They deploy on each merge to main.
-
-The code that saves invoices in that database and PDFs in that storage is written and tested on real AWS services. So is the command that creates the tables. The API in AWS checks the login and uses both. Each deploy updates the tables.
-
-The web app shows the list of sample invoices in Spanish or English, with their status and flags. It has a status filter and refreshes by itself while an invoice is being read.
-
-Open an invoice to see its data, its PDF and the reason of each flag, correct a misread field, and approve or reject it. The sample invoices have no PDF yet.
-
-You can also upload a PDF of your own and see it before you send it. With the sample data, nothing leaves the browser and the data it shows is invented.
-
-The web app can also use the API in AWS, with the Cognito login. The full flow there is not tested with a real user yet.
-
-Still missing: reading invoices with a model and the deploy of the worker.
-
-Run the API
-
-Install Rust with rustup. The right version downloads by itself. You do not need an AWS account.
+After cloning, run this once. It turns on the hooks that check the names of branches and commits.
 
 ```
-cd app/backend
-BILLHOUND_FAKES=1 cargo run -p billhound-api --bin billhound-api
+git config core.hooksPath .githooks
 ```
 
-In another terminal, list the invoices, then approve one that has a flag. The second command needs jq, and sends the data you saw along with the decision. The data goes back to the start when you stop the API.
+CLAUDE.md has the rules of the project: how to write, how to name branches and commits, and the design rules of the app.
 
-```
-curl http://localhost:3000/invoices
-INVOICE=http://localhost:3000/invoices/00000000-0000-0000-0000-000000000002
-curl -s $INVOICE | jq '{outcome: "approved", seen: .data}' | curl $INVOICE/decision -H "content-type: application/json" -d @-
-```
+The invoice version
 
-Run the web app
-
-Install Node 24 or newer. The app uses its own sample invoices, so it needs neither the API nor AWS. Open http://localhost:5173 in the browser.
-
-```
-cd app/web
-npm ci
-npm run dev
-```
-
-To use the API in AWS, log in with the AWS CLI and write its addresses to a file that git ignores. You need jq and a Cognito user. Without the worker, an uploaded invoice stays as Reading.
-
-```
-cd app/web
-aws cloudformation describe-stacks --region us-east-1 --stack-name Billhound | jq -r '
-  .Stacks[0].Outputs | map({(.OutputKey): .OutputValue}) | add |
-  "VITE_API_URL=\(.ApiUrl)",
-  "VITE_COGNITO_AUTHORITY=\(.LoginAuthority)",
-  "VITE_COGNITO_CLIENT_ID=\(.WebClientId)",
-  "VITE_COGNITO_DOMAIN=\(.LoginDomain)"' > .env.aws
-npm run dev -- --mode aws
-```
-
-Run the tests
-
-The web and infrastructure tests need Node 24 or newer. None of these commands touch AWS.
-
-```
-cd app/backend
-cargo test --workspace
-cd ../web
-npm ci
-npm test
-cd ../../infra
-npm ci
-npm test
-```
-
-How it is built
-
-The backend is written in Rust and the infrastructure in TypeScript with AWS CDK. The web app uses React.
-
-The business rules do not know about AWS, the database or the model. That is why the API can run today with everything in memory.
-
-Read more
-
-CLAUDE.md has the architecture and the rules of the project. docs/decisions.md explains the main choices and what we gave up. docs/plan/README.md has the work plan. docs/aws-teardown.md explains how to delete everything from AWS. app/backend/contracts/openapi.json describes the API.
+Billhound began as a web app that checks supplier invoices. That project is now called Kelvora and lives at https://github.com/Juanpacol/kelvora with all its history.
