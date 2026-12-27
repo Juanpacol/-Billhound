@@ -83,6 +83,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npm ci
+        working-directory: app/web
       # Build this first, so a build error stops the deploy before it starts.
       - run: cargo build --locked -p billhound-dsql --bin migrate
         working-directory: app/backend
@@ -100,3 +102,4 @@ jobs:
           DSQL_ENDPOINT=$(jq -er .Billhound.DatabaseEndpoint outputs.json)
           export DSQL_ENDPOINT
           ../app/backend/target/debug/migrate
+      - run: ../scripts/publish-web.sh outputs.json

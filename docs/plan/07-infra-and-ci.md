@@ -12,7 +12,7 @@ Depends on
 
 The crate names, settings and queue message from block 1. The stub binaries from block 1 are enough to build and deploy the stack, so this block does not wait for the others.
 
-Someone with admin access to AWS must run the CDK bootstrap, create the role that GitHub Actions uses, and connect the repository to Amplify. Ask for this on day one.
+Someone with admin access to AWS must run the CDK bootstrap and create the role that GitHub Actions uses. Ask for this on day one.
 
 Gives others
 
@@ -40,7 +40,7 @@ Add a private S3 bucket, an SQS queue and a dead-letter queue. S3 tells the queu
 
 Move a message to the dead-letter queue after three failed attempts. Give the queue a visibility timeout of 18 minutes.
 
-The allowed address is http://localhost:5173 until AB#261 adds the Amplify one. CDK also creates a small Lambda function that connects the bucket to the queue during a deploy.
+The allowed addresses are http://localhost:5173 and the one on Amplify. CDK also creates a small Lambda function that connects the bucket to the queue during a deploy.
 
 AB#256: Add the Aurora DSQL cluster
 
@@ -94,7 +94,11 @@ The deploy role needs permission to connect to the database. That role is in Bil
 
 AB#261: Publish the web app with Amplify
 
-Add amplify.yml to build app/web, and fill in the four VITE_ settings. Update the allowed web address in S3, the API and Cognito.
+Create the Amplify app in the stack, without a connection to GitHub. After each deploy, GitHub Actions builds app/web with the four VITE_ settings and uploads it. So Amplify needs no access to the repository.
+
+Allow the web address in S3, the API and Cognito. Send security headers, so the browser runs only the code of the app.
+
+The deploy role needs permission to upload to Amplify. That role is in BillhoundGithub, so an administrator deploys that stack before this change is merged.
 
 Then test the published app by hand. Log in, upload a normal invoice, one with a flag and a file that is not an invoice, and record a decision.
 

@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,10 +6,22 @@ import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { Code } from "aws-cdk-lib/aws-lambda";
-import { BillhoundStack } from "./billhound-stack.ts";
+import { BillhoundStack, webHeaders } from "./billhound-stack.ts";
 
 // An empty folder in place of the real code, so the tests need no build.
 const apiCode = Code.fromAsset(mkdtempSync(join(tmpdir(), "billhound-")));
+const webUrl = (end = "") => ({
+  "Fn::Join": [
+    "",
+    [
+      "https://",
+      { "Fn::GetAtt": ["WebBranch", "BranchName"] },
+      ".",
+      { "Fn::GetAtt": ["WebApp", "DefaultDomain"] },
+      ...(end ? [end] : []),
+    ],
+  ],
+});
 const template = Template.fromStack(new BillhoundStack(new App(), "Billhound", { apiCode }));
 
 test("the invoice bucket is private", () => {
@@ -25,7 +38,7 @@ test("the invoice bucket is private", () => {
 test("browsers can only upload with PUT from the web app", () => {
   template.hasResourceProperties("AWS::S3::Bucket", {
     CorsConfiguration: {
-      CorsRules: [{ AllowedMethods: ["PUT"], AllowedOrigins: ["http://localhost:5173"] }],
+      CorsRules: [{ AllowedMethods: ["PUT"], AllowedOrigins: ["http://localhost:5173", webUrl()] }],
     },
   });
 });
@@ -79,8 +92,8 @@ test("the web client has no secret and uses only the code flow", () => {
     GenerateSecret: false,
     AllowedOAuthFlows: ["code"],
     AllowedOAuthScopes: ["openid"],
-    CallbackURLs: ["http://localhost:5173/"],
-    LogoutURLs: ["http://localhost:5173/"],
+    CallbackURLs: ["http://localhost:5173/", webUrl("/")],
+    LogoutURLs: ["http://localhost:5173/", webUrl("/")],
   });
 });
 
@@ -94,6 +107,27 @@ test("every API route needs a login", () => {
   template.allResourcesProperties("AWS::ApiGatewayV2::Route", {
     AuthorizationType: "JWT",
     AuthorizerId: Match.anyValue(),
+  });
+});
+
+test("only the web app can call the API from a browser", () => {
+  template.hasResourceProperties("AWS::ApiGatewayV2::Api", {
+    CorsConfiguration: { AllowOrigins: ["http://localhost:5173", webUrl()] },
+  });
+});
+
+test("the web app runs only its own code", () => {
+  const headers = webHeaders("us-east-1");
+  assert.match(headers, /default-src 'self';/);
+  assert.match(headers, /frame-ancestors 'none'/);
+  assert.doesNotMatch(headers, /unsafe|script-src/);
+});
+
+test("the web app has no connection to GitHub", () => {
+  template.hasResourceProperties("AWS::Amplify::App", {
+    Platform: "WEB",
+    Repository: Match.absent(),
+    AccessToken: Match.absent(),
   });
 });
 
