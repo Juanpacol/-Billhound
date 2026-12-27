@@ -125,4 +125,6 @@ Database access: the Lambda functions use the DSQL admin role. This is acceptabl
 
 CDK language: TypeScript, because CDK has no official Rust support and the team already uses TypeScript.
 
-CI checks: only backend-test and web-test block a merge, because the project still changes a lot. The infrastructure and naming checks only warn. Make them block again, and ask for one approval, when the team joins.
+CI checks: only backend-test and web-test block a merge, because the project still changes a lot. The infrastructure checks only warn.
+
+The conventions workflow, which asks for a user story in each pull request, is turned off. When the team joins, turn it on with gh workflow enable conventions.yml, restore the commit-msg hook, make all the checks block again and ask for one approval.

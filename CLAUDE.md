@@ -10,17 +10,19 @@ Write all documentation and text files in English. Use plain, direct and short l
 
 Documents must read as clean plain text. Do not use Markdown symbols such as #, *, _ or backticks to format text. Write a title as a short line on its own, with a blank line before and after it. Write code names as they are.
 
-Use code blocks only for folder trees and commands. The pull request template is the only document that keeps its ## headings, because CI reads them.
+Use code blocks only for folder trees and commands. The pull request template is the only document that keeps its ## headings.
 
 Do not over-engineer documents. Keep each paragraph under 300 characters and each file under 300 lines.
 
 Branches and commits
 
-The ticket is the Azure Boards user story number. A branch looks like AB-12-add-invoice-upload, ending with the pull request title. Commit messages and pull request titles start with the same number, like "AB#12: Add invoice upload".
+While the project is experimental, an Azure Boards user story is optional. A branch without one looks like add-invoice-upload, and its title like "Add invoice upload".
+
+With a user story, the branch looks like AB-12-add-invoice-upload. Commit messages and the pull request title start with the same number, like "AB#12: Add invoice upload".
 
 Commit messages and pull request titles must be clear and direct. Name the exact feature or fix, not something vague like "Update files" or "Changes".
 
-Every pull request description follows .github/pull_request_template.md, with all three sections filled in. CI warns otherwise. Merging the pull request closes the user story through GitHub Actions.
+Every pull request description follows .github/pull_request_template.md. If the branch has a user story, merging the pull request closes it through GitHub Actions.
 
 Never commit or push to main. All changes go through a pull request, merged with rebase and merge only. Update a branch by rebasing on main. GitHub deletes the branch after the merge. Never skip the hooks and never invent a ticket number.
 

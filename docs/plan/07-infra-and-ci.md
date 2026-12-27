@@ -6,7 +6,7 @@ Everything that runs in AWS, the CI checks and the automatic deploy.
 
 Owns
 
-The folders infra/, .github/ and scripts/, and docs/aws-teardown.md. The existing conventions check and its scripts now belong here too. Do not loosen them.
+The folders infra/, .github/ and scripts/, and docs/aws-teardown.md. The conventions check and its scripts belong here too.
 
 Depends on
 
